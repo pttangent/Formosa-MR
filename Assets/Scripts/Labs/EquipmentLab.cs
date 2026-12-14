@@ -12,6 +12,8 @@ namespace Formosa.MR.Labs
         public float FitProgress {get;private set;}
         public Vector2 HandScale {get;private set;}
         public Vector3 Handle(int index)=>grips[index].position;
+        /// <summary>How far the equipment was moved away from the patient (m, table-local).</summary>
+        public float Reach=>root?root.localPosition.z:0;
         readonly Transform[] pads=new Transform[3];
         Vector2 initial;
         int frames;
@@ -23,6 +25,7 @@ namespace Formosa.MR.Labs
             FitProgress=0;
             frames=0;
             HandScale=Vector2.zero;
+            UsesRoll=false;
             parts.Clear();
         }
 
@@ -64,8 +67,11 @@ namespace Formosa.MR.Labs
             FitProgress=1;
             root.localScale=Vector3.one*((HandScale.x+HandScale.y)*.5f);
             Step=System.Array.IndexOf(Modes,ctx.mode)<0?"ladder":ctx.mode;
+            ctx.equipment=Tuning.Clamped();
+            // Further from the patient means a longer reach; kept on the calibrated table.
+            float room=Mathf.Max(0,ctx.tableSize.y*.5f-.17f);
+            root.localPosition=Z*Mathf.Clamp(ctx.equipment.reach,-.05f,room);
             Model();
-            if(Step=="box") PlaceSleds();
             if(Step=="wheel") pivots[0].localRotation=Quaternion.AngleAxis(Single==0?52:-52,Y);
             if(Step=="bike") pivots[1].localRotation=Quaternion.AngleAxis(180,X);
             Assemble();
@@ -80,16 +86,18 @@ namespace Formosa.MR.Labs
 
         protected override void Next()
         {
+            var s=Tuning;
+            string still=s.hold>0?$"，停穩 {s.hold:0.#} 秒":"";
             Say(Step switch
             {
                 "fit"=>"雙手攤開，保持一秒",
-                "ladder"=>"提起橫桿，向外取出或放回任一層",
-                "wheel"=>"握住把手，自由轉動桌輪",
-                "bike"=>"單手或雙手帶動曲柄",
-                "box"=>"兩邊滑座可以分別推拉",
-                "turn"=>"握住把手，向內或向外轉動前臂",
-                "tower"=>"自由拿取套環，放上桌面或任一桿",
-                _=>"自由輕按，請勿倚靠虛擬目標"
+                "ladder"=>$"握緊橫桿，抬到另一層並放平{still}",
+                "wheel"=>"握緊把手，穩定地轉整圈",
+                "bike"=>"握緊把手，單手或雙手轉整圈",
+                "box"=>$"握緊把手，推到底再拉回{still}",
+                "turn"=>$"握緊把手，向內轉到底再向外轉到底{still}",
+                "tower"=>$"拿起套環，套進另一根桿子{still}",
+                _=>$"用力按到底{still}，請勿倚靠虛擬目標"
             });
         }
 

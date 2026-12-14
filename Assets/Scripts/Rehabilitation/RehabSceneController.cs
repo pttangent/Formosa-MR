@@ -393,7 +393,7 @@ namespace Formosa.MR.Rehabilitation
                     say = (t, sec) => { if (display) display.ShowInstruction(t, sec); },
                     configureBody = ApplyTo,
                     isHeld = rb => Grabbers[0].Held == rb || Grabbers[1].Held == rb,
-                    side = labSide, mode = labMode,
+                    side = labSide, mode = labMode, equipment = labEquipment.Clamped(),
                 };
                 TaskKind = kind;
                 lab.Scored += (l, what, at) => Touches = l.Successes;
@@ -495,6 +495,8 @@ namespace Formosa.MR.Rehabilitation
         }
 
         /// <summary>Advances the task; also callable from tests with an explicit dt.</summary>
+        Formosa.MR.Labs.EquipmentSettings labEquipment = new Formosa.MR.Labs.EquipmentSettings();
+        public void ConfigureEquipment(Formosa.MR.Labs.EquipmentSettings settings) => labEquipment = (settings ?? new Formosa.MR.Labs.EquipmentSettings()).Clamped();
         public void ConfigureLab(int reps, string side, string mode) { labReps = Mathf.Clamp(reps, 1, 200); labSide = side == "left" ? "left" : "right"; labMode = mode ?? ""; }
 
         public void TickTask(float dt)
@@ -754,6 +756,8 @@ namespace Formosa.MR.Rehabilitation
                 s.lab.successes = lab.Successes; s.lab.misses = lab.Misses; s.lab.goal = lab.Goal; s.lab.seconds = lab.Seconds;
             }
             s.lab.surfaceShift = Refiner.TotalShift;
+            if (lab is PhysicalLab physical) s.lab.slips = physical.Slips;
+            s.lab.equipment = lab is EquipmentLab ? labEquipment : null;
             s.task = TaskState; s.taskKind = TaskKind; s.taskSeconds = TaskKind == "bubbles" && bubbles ? bubbles.Elapsed : TaskSeconds; s.touches = Touches;
             if (bubbles) FillBubble(s.bubble);
             FillAssist(s);

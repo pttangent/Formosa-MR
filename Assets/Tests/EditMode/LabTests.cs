@@ -21,11 +21,19 @@ public class LabTests
     void Hand(Vector3 tipLocal, float pinch = 0, float grip = 0, Vector3? pinchLocal = null, Quaternion? rot = null)
     {
         var tip = table.TransformPoint(tipLocal);
-        hands.Set(Side.Right, new HandSample
+        var pinchAt = table.TransformPoint(pinchLocal ?? tipLocal);
+        var h = new HandSample
         {
             palm = tip + new Vector3(0, 0.03f, -0.06f), rotation = rot ?? Quaternion.identity, indexTip = tip,
-            pinchPoint = table.TransformPoint(pinchLocal ?? tipLocal), pinch = pinch, grip = grip,
-        });
+            pinchPoint = pinchAt, pinch = pinch, grip = grip,
+        };
+        if (pinch > 0)
+        {
+            // Thumb and index pads on opposite faces of whatever sits at the pinch point.
+            FingerChain Pad(float s) { var t = pinchAt + table.right * (s * .019f); return new FingerChain(t - table.forward * .05f, t - table.forward * .03f, t - table.forward * .012f, t); }
+            h.thumb = Pad(-1); h.index = Pad(1);
+        }
+        hands.Set(Side.Right, h);
     }
 
     [Test]

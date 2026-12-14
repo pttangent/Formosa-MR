@@ -187,8 +187,10 @@ namespace Formosa.MR.RemoteControl
                     if (kind=="equipment" && variant=="stand" && !cmd.supportConfirmed)
                     { error="support_required"; break; }
                     if (lab) scene.ConfigureLab(Mathf.Clamp(cmd.reps <= 0 ? 12 : cmd.reps, 1, 200), side, variant);
+                    var tuning = (cmd.equipment ?? new Formosa.MR.Labs.EquipmentSettings()).Clamped();
+                    if (kind == "equipment") scene.ConfigureEquipment(tuning);
                     if (!scene.StartTask(kind, out error)) break;
-                    log?.Write("task.start", lab ? $"{{\"kind\":\"{kind}\",\"reps\":{Mathf.Clamp(cmd.reps <= 0 ? 12 : cmd.reps, 1, 200)},\"side\":\"{side}\",\"mode\":{Quote(variant)}}}" : $"{{\"kind\":\"{kind}\"}}");
+                    log?.Write("task.start", lab ? $"{{\"kind\":\"{kind}\",\"reps\":{Mathf.Clamp(cmd.reps <= 0 ? 12 : cmd.reps, 1, 200)},\"side\":\"{side}\",\"mode\":{Quote(variant)}{(kind == "equipment" ? ",\"equipment\":" + JsonUtility.ToJson(tuning) : "")}}}" : $"{{\"kind\":\"{kind}\"}}");
                     break;
                 case "task.pause":
                     if (scene.TaskState != "running") { error = "not_running"; break; }

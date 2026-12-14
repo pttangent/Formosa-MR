@@ -89,7 +89,8 @@ namespace Formosa.MR.Labs
                     col.size=new Vector3(PegD*Mathf.Cos(Mathf.PI/16),PegH,PegD*Mathf.Sin(Mathf.PI/16));
                     col.contactOffset=.0005f;
                 }
-                Register(peg,Mount.Loose,.052f).station=-1;
+                var body=Register(peg,Mount.Loose,.052f);
+                body.station=-1; body.grasp=Grasp.Any;
                 SoundingPart.Attach(peg.gameObject,PrimitiveType.Cylinder,SurfaceAudio.Sound.Wood).contactOnly=true;
                 Fx.Shadow(peg,PegD*1.4f);
                 placed[i]=guided[i]=false;

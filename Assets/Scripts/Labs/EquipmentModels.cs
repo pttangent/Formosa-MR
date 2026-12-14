@@ -85,6 +85,14 @@ namespace Formosa.MR.Labs
             }
         }
         readonly Transform[] grips=new Transform[2], pivots=new Transform[2], rings=new Transform[3];
+        // Geometry from the difficulty settings, in mm. Defaults reproduce the original models.
+        float RingDiameter=>Tuning.ringHole*2000;
+        float WheelRadius=>Tuning.wheelRadius*1000;
+        float ArmLength=>WheelRadius+70;
+        float FirstRung=>Tuning.firstRung*1000;
+        float Spacing=>Tuning.rungSpacing*1000;
+        float RackTop=>FirstRung+(Tuning.rungs-1)*Spacing+40;
+        float ArmCentre=>(40-WheelRadius)*.5f*.001f;
         static readonly Vector3 X=Vector3.right,Y=Vector3.up,Z=Vector3.forward;
         bool miniature;
 
@@ -204,42 +212,48 @@ namespace Formosa.MR.Labs
                 }
                 return;
             }
-            Base(Step=="wheel"?320:420,Step switch {"box"=>320,"wheel"=>320,"bike"=>236,_=>174});
+            float stroke=Tuning.boxStroke*1000, span=Tuning.towerSpan*1000;
+            Base(Step switch {"wheel"=>2*WheelRadius+120,"tower"=>Mathf.Max(420,span+220),_=>420},
+                Step switch {"box"=>stroke+140,"wheel"=>2*WheelRadius+120,"bike"=>236,_=>174});
             if(Step=="wheel")
             {
-                Rod(root,Mm(0,40,0),284,20,Navy,Y);
-                Rod(root,Mm(0,51,0),267,8,Steel,Y);
-                Rod(root,Mm(0,56,0),226,5,Ivory,Y);
+                float r=WheelRadius;
+                Rod(root,Mm(0,40,0),2*r+84,20,Navy,Y);
+                Rod(root,Mm(0,51,0),2*r+67,8,Steel,Y);
+                Rod(root,Mm(0,56,0),2*r+26,5,Ivory,Y);
                 for(int k=0;k<24;k++)
                 {
                     var q=Quaternion.AngleAxis(k*15,Y);
-                    Box(root,Mm(0,56,0)+q*Mm(0,0,122),5,3,12,k%6==0?Mint:Navy).localRotation=q;
+                    Box(root,Mm(0,56,0)+q*Mm(0,0,r+22),5,3,12,k%6==0?Mint:Navy).localRotation=q;
                 }
                 pivots[0]=Pivot(root,"Wheel",Mm(0,69,0));
-                Box(pivots[0],Mm(0,0,-30),36,16,170,Navy);
+                Box(pivots[0],new Vector3(0,0,ArmCentre),36,16,ArmLength,Navy);
                 Rod(pivots[0],Vector3.zero,66,32,Steel,Y);
                 Rod(pivots[0],Mm(0,18,0),42,9,Palette.Orange,Y);
-                grips[0]=Grip(pivots[0],Mm(0,53,-100),Y,ctx.side=="left"?0:1);
+                grips[0]=Grip(pivots[0],Mm(0,53,-r),Y,ctx.side=="left"?0:1);
                 return;
             }
             if(Step=="tower")
             {
+                float d=RingDiameter, rest=44+d/8;
                 for(int i=0;i<2;i++)
                 {
-                    int x=i==0?-100:100;
-                    Rod(root,Mm(x,37,0),121,14,Navy,Y);
-                    Rod(root,Mm(x,110,0),24,147,Steel,Y);
-                    Rod(root,Mm(x,182,0),25,14,Navy,Y);
-                    rings[i]=Hoop(root,Mm(x,57,0),100,i==0?Palette.Sky:Palette.Gold);
+                    float x=(i==0?-.5f:.5f)*span, up=i==1?Tuning.towerRise*1000:0;
+                    // Riser under the target spindle: lifting a ring higher trains shoulder flexion.
+                    if(up>1) Box(root,Mm(x,30+up/2,0),70,up,70,Steel);
+                    Rod(root,Mm(x,37+up,0),121,14,Navy,Y);
+                    Rod(root,Mm(x,110+up,0),24,147,Steel,Y);
+                    Rod(root,Mm(x,182+up,0),25,14,Navy,Y);
+                    rings[i]=Hoop(root,Mm(x,rest+up,0),d,i==0?Palette.Sky:Palette.Gold);
                 }
-                rings[2]=Hoop(root,Mm(-100,83,0),100,Palette.Orange);
+                rings[2]=Hoop(root,Mm(-.5f*span,rest+d/4+1,0),d,Palette.Orange);
                 return;
             }
             if(Step=="ladder")
             {
-                pivots[0]=Pivot(root,"Crossbar",Mm(0,94,-32));
+                pivots[0]=Pivot(root,"Crossbar",Mm(0,FirstRung+18,-32));
                 Rod(pivots[0],Vector3.zero,19,380,Steel,X);
-                Box(root,Mm(0,376,28),344,24,32,Navy);
+                Box(root,Mm(0,RackTop,28),344,24,32,Navy);
             }
             if(Step=="bike")
             {
@@ -256,12 +270,14 @@ namespace Formosa.MR.Labs
                 switch(Step)
                 {
                     case "ladder":
-                        Box(root,Mm(s*156,200,28),34,345,35,Steel);
+                        float post=RackTop-12-27.5f;
+                        Box(root,Mm(s*156,27.5f+post/2,28),34,post,35,Steel);
                         Box(root,Mm(s*156,50,28),60,42,92,Navy);
-                        for(int j=0;j<5;j++)
+                        for(int j=0;j<Tuning.rungs;j++)
                         {
-                            Box(root,Mm(s*156,76+j*65,-13),30,16,76,Ivory);
-                            Box(root,Mm(s*156,80+j*65,-53),31,24,11,c);
+                            float y=FirstRung+j*Spacing;
+                            Box(root,Mm(s*156,y,-13),30,16,76,Ivory);
+                            Box(root,Mm(s*156,y+4,-53),31,24,11,c);
                         }
                         grips[i]=Grip(pivots[0],Mm(s*85,0,0),X,i,102);
 
@@ -277,12 +293,12 @@ namespace Formosa.MR.Labs
                     case "box":
                         pivots[i]=Pivot(root,"Incline",Mm(s*96,63,0));
                         pivots[i].localRotation=Quaternion.Euler(-10,0,0);
-                        Box(root,Mm(s*96,54,132),145,53,27,Navy);
-                        Box(pivots[i],Vector3.zero,156,16,300,Steel);
+                        Box(root,Mm(s*96,54,stroke/2+42),145,53,27,Navy);
+                        Box(pivots[i],Vector3.zero,156,16,stroke+120,Steel);
                         for(int j=-1;j<=1;j+=2)
                         {
-                            Rod(pivots[i],Mm(j*50,11,0),12,269,Navy,Z);
-                            Box(pivots[i],Mm(0,16,j*140),152,24,15,Navy);
+                            Rod(pivots[i],Mm(j*50,11,0),12,stroke+89,Navy,Z);
+                            Box(pivots[i],Mm(0,16,j*(stroke/2+50)),152,24,15,Navy);
                         }
                         var sled=Pivot(pivots[i],"Carriage",Vector3.zero);
                         Box(sled,Mm(0,29,0),137,32,78,Ivory);

@@ -51,10 +51,12 @@ namespace Formosa.MR.HandPhysics
             return false;
         }
 
-        public void Ignore(Rigidbody rb,bool ignore)
+        public void Ignore(Rigidbody rb,bool ignore)=>Ignore(rb.GetComponentsInChildren<Collider>(),ignore);
+
+        public void Ignore(Collider[] parts,bool ignore)
         {
-            foreach(var c in rb.GetComponentsInChildren<Collider>())
-                foreach(var col in skin) Physics.IgnoreCollision(col,c,ignore);
+            foreach(var c in parts)
+                if(c) foreach(var col in skin) Physics.IgnoreCollision(col,c,ignore);
         }
 
         public void Move(HandSample h,float dt)

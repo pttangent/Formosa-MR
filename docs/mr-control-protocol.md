@@ -127,7 +127,31 @@ Each peg is a free rigid body. The socket wall and floor are solid. There is no 
 
 `{"type":"task.start","taskKind":"equipment","mode":"box","reps":12}` starts in `lab.step=fit`. Both hands must be open and tracked for one continuous second. The headset estimates each hand's scale from wrist-to-middle-tip length and index-to-little knuckle span. Grip diameters follow the corresponding hand. The device uses the mean scale, bounded to 75–120%. Sizing stays fixed until the set ends and does not write to the tabletop calibration.
 
-Equipment is a continuous physics sandbox. Both hands can touch any moving part. Hand colours are visual references only. Neither `side` nor a bilateral timing check locks a joint. A count is an observation of a change of resting rung or peg, a net wheel or crank revolution, a traverse to the opposite rail end, 45 degrees of spindle travel, or a spring pad depression. Counts do not drive the mechanism. `reps` is informational for equipment. Send `task.stop` explicitly before remotely starting another device. Standing targets require `supportConfirmed:true` after a therapist confirms physical support. No virtual mechanism provides load-bearing support or physical resistance.
+Equipment is a free hand-tracked physics sandbox. Loose parts (climbing bar, rings) are rigid bodies; mechanism parts (crank shaft, wheel, rotator spindles, slider carriages, spring pads) are articulation joints on a fixed frame, so no push, pull or grip can take them off their axle or rail. Nothing snaps, aligns or moves toward a station. A part is taken only by a real grasp: a closed hand (palm on the part, grip at or above `gripThreshold`, at least three fingers curled round it) or, for rings and pegs, thumb and index pads on opposite faces. Bare palms, flat fingers and the assisted-grab setting do not take equipment. The grip slips, counting a miss and `lab.slips`, when the handle lags the hand by more than the slip distance.
+
+A count is an observed change that then stays still for `equipment.hold` seconds: the bar resting level on another rung pair, a ring on the other spindle, a full wheel or crank revolution, a slider stroke from one end stop to the other, a rotator turn from one end of `turnArc` to the other, or a spring pad pressed to 80% of `pressDepth`. Counts never drive the mechanism. `reps` is informational for equipment. Send `task.stop` explicitly before remotely starting another device. Standing targets require `supportConfirmed:true` after a therapist confirms physical support. No virtual mechanism provides load-bearing support or physical resistance.
+
+### Equipment difficulty
+
+`task.start` may carry `"equipment":{...}`; omitted fields use the medium preset. Values are clamped on the headset and echoed in `state.lab.equipment`. VR has no force feedback, so `resistance` is shown as a speed cap (100% free → 20% at full resistance) and a breakaway dead zone (0.3–3 cm of hand lead before a resting part moves). Background: [equipment-difficulty-research.md](equipment-difficulty-research.md).
+
+| Field | Unit | Range | Easy / Medium / Hard | Applies to |
+|---|---|---|---|---|
+| `level` | | easy / medium / hard / custom | label only | |
+| `resistance` | 0–1 | 0–1 | 0.1 / 0.4 / 0.8 | crank, wheel, rotator, slider, carried bar and rings |
+| `slip` | m | 0.02–0.10 | 0.07 / 0.05 / 0.035 | all grips (never below dead zone + 1.5 cm) |
+| `reach` | m | −0.05–0.20 | 0 / 0 / 0.12 | equipment moved away from the patient, kept on the table |
+| `hold` | s | 0–3 | 0 / 0.5 / 1 | ladder, tower, slider, rotator, standing table |
+| `rungs` | | 3–8 | 4 / 5 / 7 | ladder |
+| `rungSpacing` | m | 0.035–0.12 | 0.08 / 0.065 / 0.045 | ladder |
+| `firstRung` | m | 0.05–0.20 | 0.076 | ladder |
+| `towerSpan` | m | 0.12–0.40 | 0.16 / 0.20 / 0.34 | ring tower, spindle to spindle |
+| `towerRise` | m | 0–0.20 | 0 / 0 / 0.14 | riser under the right spindle |
+| `ringHole` | m | 0.03–0.07 | 0.06 / 0.05 / 0.032 | ring bore (spindle 24 mm) |
+| `turnArc` | deg | 40–170 | 60 / 90 / 150 | rotator, end to end |
+| `wheelRadius` | m | 0.06–0.15 | 0.08 / 0.10 / 0.14 | table wheel handle |
+| `boxStroke` | m | 0.08–0.26 | 0.12 / 0.18 / 0.24 | slider travel |
+| `pressDepth` | m | 0.003–0.012 | 0.004 / 0.006 / 0.010 | standing-table pads |
 
 In local training, a clap opens the current category with live 3D previews. Selecting another device uses the existing hand scale and table pose. Release the current device before switching. Re-selecting a device reloads it, including any pieces dropped off the table. With a paired therapist, changes remain under MR Control Web control.
 

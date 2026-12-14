@@ -68,6 +68,7 @@ namespace Formosa.MR.RemoteControl
         public string taskKind = "";          // task.start: touch | bubbles | physics | mechanical | assembly | tabletop
         public int reps;                      // task.start (labs): successes per set, 0 = default 12
         public string side = "";              // task.start (labs): trained side left | right
+        public Formosa.MR.Labs.EquipmentSettings equipment;   // task.start (equipment): difficulty
         public BubbleSettings bubble;         // bubble.settings
         public int[] cells;                   // bubble.cells: forbidden cell indices
         public int cell = -1;                 // bubble.next
@@ -161,6 +162,8 @@ namespace Formosa.MR.RemoteControl
         public int successes, misses, goal;
         public float seconds;
         public float surfaceShift;     // automatic table-height correction so far (m)
+        public int slips;              // equipment: grips lost by moving faster than the resistance allows
+        public Formosa.MR.Labs.EquipmentSettings equipment;   // equipment: difficulty in use
     }
 
     [Serializable]

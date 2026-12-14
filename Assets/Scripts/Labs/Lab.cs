@@ -21,6 +21,7 @@ namespace Formosa.MR.Labs
         public Func<Rigidbody, bool> isHeld = rb => false;     // a hand is holding it (HandGrabber)
         public string side = "right";                          // affected / trained side
         public string mode = "";                               // level-specific variant
+        public EquipmentSettings equipment = new EquipmentSettings();   // equipment sandbox difficulty
         public int seed = Environment.TickCount;
     }
 

@@ -56,6 +56,11 @@ button:disabled{background:#EDE3DA;color:#B3A89F;box-shadow:none;cursor:not-allo
 .labnow{background:#fff;border-radius:16px;padding:10px 14px;font-weight:800}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{font-weight:500}
+.gear{background:var(--inner,#FFE3CC);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.gearhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.gear .chips button.on{background:#FD8D33;color:#fff}
+.gear .slider{margin:4px 0}
+.small{font-size:12px;margin:8px 0 0}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:12px 20px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1}#toast.bad{background:var(--bad)}
 .hidden{display:none!important}
@@ -172,6 +177,14 @@ a{color:var(--accent)}
       <label>每組次數<input id="labReps" type="number" min="1" max="200" value="12"></label>
       <label>訓練側<select id="labSide"><option value="right">右側</option><option value="left">左側</option></select></label>
       <label>玩法<select id="labMode"></select></label>
+    </div>
+    <div id="gearOpts" class="gear hidden">
+      <div class="gearhead"><b>難度</b>
+        <div class="chips" id="gearLevels"><button data-level="easy">簡單</button><button data-level="medium">中等</button><button data-level="hard">困難</button></div>
+        <span id="gearLevel" class="muted"></span>
+      </div>
+      <div id="gearSliders"></div>
+      <p class="muted small">VR 沒有力回饋：阻力以「速度上限」和「起動門檻」呈現。手移動得比器材快就會脫手，記為一次失誤。器材不會吸附或自動對準，零件也不會被拉離器材。</p>
     </div>
     <p id="labNow" class="labnow hidden"></p>
     <div class="stat">
@@ -535,7 +548,8 @@ function onState(s) {
   document.querySelectorAll('.level').forEach(b => b.disabled = s.task !== 'idle' || role !== 'controller');
   const STEP = {button:'按鈕', knob:'旋鈕', lever:'拉桿', tap:'碰觸', slide:'滑動', place:'放置', move:'推／搬'};
   $('labNow').classList.toggle('hidden', !(isLab && s.task !== 'idle'));
-  if (isLab) $('labNow').textContent = `${s.lab.title}　目前：${STEP[s.lab.step] || s.lab.step || '—'}　｜　患者看到：「${s.lab.prompt || '—'}」`;
+  if (isLab) $('labNow').textContent = `${s.lab.title}　目前：${STEP[s.lab.step] || s.lab.step || '—'}　｜　患者看到：「${s.lab.prompt || '—'}」` +
+    (s.taskKind === 'equipment' && s.lab.equipment ? `　｜　難度：${LEVEL_NAME[s.lab.equipment.level] || '自訂'}・阻力 ${Math.round(s.lab.equipment.resistance * 100)}%・脫手 ${s.lab.slips || 0} 次` : '');
   $('instNow').textContent = s.instruction || '—';
   if (s.view === 'off' && $('preview').querySelector('img')) $('preview').innerHTML = '<span>畫面關閉</span>';
   $('viewNote').textContent = s.view === 'headset' ? (VIEWST[s.viewStatus] || s.viewStatus) : s.view === 'virtual' ? '僅虛擬物件（不含透視背景）' : '「患者實際畫面」含透視背景；第一次開啟時，需有人在頭顯中按「開始」允許分享。';
@@ -845,13 +859,71 @@ $('btnCalCancel').onclick = () => send('calibration.cancel');
 document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { const [dx, dy, dz, yaw] = b.dataset.adj.split(',').map(Number); send('calibration.adjust', {dx, dy, dz, yaw}); });
 const MODES = {equipment:[['ladder','上肢爬升架'],['wheel','肩臂桌輪'],['tower','垂直套環塔'],['bike','桌上手踏車'],['box','交替推拉箱'],['turn','前臂旋轉器'],['stand','站立桌 · 需實體支撐']], physics:[['','推或搬進綠區'],['stack','疊在另一塊上']], mechanical:[['','三種輪流'],['button','只練按鈕'],['knob','只練旋鈕'],['lever','只練拉桿']], assembly:[['','同顏色配對'],['any','任一洞皆可']], tabletop:[['','碰觸與滑動交替'],['tap','只碰觸'],['slide','只滑動']]};
 const LABS = new Set(Object.keys(MODES));
+// Equipment difficulty. Values are sent in SI units (m, s, deg); `k` scales them for display.
+// Presets mirror EquipmentSettings.Preset in the headset; sources in docs/equipment-difficulty-research.md.
+const GEAR = [
+  ['resistance','虛擬阻力',0,1,0.05,'%',100,null],
+  ['slip','脫手距離',0.02,0.1,0.005,' cm',100,null],
+  ['reach','離患者距離',-0.05,0.2,0.01,' cm',100,null],
+  ['hold','停穩時間',0,3,0.25,' 秒',1,['ladder','tower','box','turn','stand']],
+  ['rungs','層數',3,8,1,' 層',1,['ladder']],
+  ['rungSpacing','層距',0.035,0.12,0.005,' cm',100,['ladder']],
+  ['firstRung','第一層高度',0.05,0.2,0.002,' cm',100,['ladder']],
+  ['towerSpan','兩桿距離',0.12,0.4,0.01,' cm',100,['tower']],
+  ['towerRise','目標桿墊高',0,0.2,0.01,' cm',100,['tower']],
+  ['ringHole','套環內徑',0.03,0.07,0.002,' mm',1000,['tower']],
+  ['turnArc','轉動角度',40,170,5,'°',1,['turn']],
+  ['wheelRadius','把手半徑',0.06,0.15,0.01,' cm',100,['wheel']],
+  ['boxStroke','推拉行程',0.08,0.26,0.01,' cm',100,['box']],
+  ['pressDepth','按壓深度',0.003,0.012,0.001,' mm',1000,['stand']],
+];
+const GEAR_PRESETS = {
+  easy:  {resistance:0.1,slip:0.07,reach:0,hold:0,rungs:4,rungSpacing:0.08,firstRung:0.076,towerSpan:0.16,towerRise:0,ringHole:0.06,turnArc:60,wheelRadius:0.08,boxStroke:0.12,pressDepth:0.004},
+  medium:{resistance:0.4,slip:0.05,reach:0,hold:0.5,rungs:5,rungSpacing:0.065,firstRung:0.076,towerSpan:0.2,towerRise:0,ringHole:0.05,turnArc:90,wheelRadius:0.1,boxStroke:0.18,pressDepth:0.006},
+  hard:  {resistance:0.8,slip:0.035,reach:0.12,hold:1,rungs:7,rungSpacing:0.045,firstRung:0.076,towerSpan:0.34,towerRise:0.14,ringHole:0.032,turnArc:150,wheelRadius:0.14,boxStroke:0.24,pressDepth:0.01},
+};
+const LEVEL_NAME = {easy:'簡單',medium:'中等',hard:'困難',custom:'自訂'};
+let gearLevel = 'medium';
+for (const [k, label, min, max, step] of GEAR) {
+  const row = document.createElement('div'); row.className = 'slider'; row.dataset.gear = k;
+  row.innerHTML = `<span>${label}</span><input type="range" id="eq_${k}" min="${min}" max="${max}" step="${step}"><output id="eqo_${k}"></output>`;
+  $('gearSliders').appendChild(row);
+  $('eq_' + k).oninput = () => { showGear(k); gearLevel = 'custom'; markLevel(); };
+}
+function showGear(k) {
+  const [, , , , step, unit, scale] = GEAR.find(g => g[0] === k);
+  const v = +$('eq_' + k).value * scale;
+  $('eqo_' + k).textContent = (Math.abs(v - Math.round(v)) < 1e-6 ? Math.round(v) : v.toFixed(1)) + unit;
+}
+function markLevel() {
+  document.querySelectorAll('#gearLevels button').forEach(b => b.classList.toggle('on', b.dataset.level === gearLevel));
+  $('gearLevel').textContent = gearLevel === 'custom' ? '自訂' : '';
+}
+function setGear(level) {
+  gearLevel = level;
+  const p = GEAR_PRESETS[level];
+  for (const [k] of GEAR) { $('eq_' + k).value = p[k]; showGear(k); }
+  markLevel();
+}
+function readGear() { const e = {level: gearLevel}; for (const [k] of GEAR) e[k] = +$('eq_' + k).value; return e; }
+function showGearRows() {
+  const mode = $('labMode').value;
+  document.querySelectorAll('#gearSliders [data-gear]').forEach(r => {
+    const only = GEAR.find(g => g[0] === r.dataset.gear)[7];
+    r.style.display = only && !only.includes(mode) ? 'none' : '';
+  });
+}
+document.querySelectorAll('#gearLevels button').forEach(b => b.onclick = () => setGear(b.dataset.level));
+setGear('medium');
 function pickLevel(kind) {
   $('taskKind').value = kind;
   document.querySelectorAll('.level').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
   $('labOpts').classList.toggle('hidden', !LABS.has(kind));
+  $('gearOpts').classList.toggle('hidden', kind !== 'equipment');
   $('labMode').innerHTML = (MODES[kind] || []).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   $('labMode').onchange = () => {
     $('labSide').parentElement.hidden = kind === 'equipment' && $('labMode').value !== 'wheel';
+    showGearRows();
   };
   $('labMode').onchange();
   if (typeof updateTaskButtons === 'function' && state) updateTaskButtons();
@@ -862,7 +934,7 @@ $('btnStart').onclick = () => {
   const kind = $('taskKind').value;
   const standing = kind === 'equipment' && $('labMode').value === 'stand';
   if (standing && !confirm('請治療師確認已就位的實體站立桌能提供支撐。虛擬目標無法承重。確認開始？')) return;
-  send('task.start', LABS.has(kind) ? {taskKind: kind, reps: +$('labReps').value || 12, side: $('labSide').value, mode: $('labMode').value, supportConfirmed: standing} : {taskKind: kind});
+  send('task.start', LABS.has(kind) ? {taskKind: kind, reps: +$('labReps').value || 12, side: $('labSide').value, mode: $('labMode').value, supportConfirmed: standing, ...(kind === 'equipment' ? {equipment: readGear()} : {})} : {taskKind: kind});
 };
 $('btnPause').onclick = () => send('task.pause');
 $('btnResume').onclick = () => send('task.resume');

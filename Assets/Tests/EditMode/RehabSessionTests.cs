@@ -27,6 +27,8 @@ public class RehabSessionTests
         public bool StartTask(string kind, out string error) { error = null; Kind = kind; TaskState = "running"; return true; }
         public int LabReps; public string LabSide, LabMode;
         public void ConfigureLab(int reps, string side, string mode) { LabReps = reps; LabSide = side; LabMode = mode; }
+        public Formosa.MR.Labs.EquipmentSettings Equipment;
+        public void ConfigureEquipment(Formosa.MR.Labs.EquipmentSettings s) => Equipment = s;
         public void SetSubject(SubjectInfo s) => Subj = s;
         public BubbleSettings ApplyBubbleSettings(BubbleSettings b, out string error) { error = TaskState != "idle" ? "task_active" : null; if (error == null) Bubble = b.Clamped(); return Bubble; }
         public void SetBubbleForbidden(int[] cells) => Forbidden = cells;
