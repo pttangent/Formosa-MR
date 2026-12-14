@@ -1,0 +1,13 @@
+{
+    "name": "Formosa.MR",
+    "rootNamespace": "Formosa.MR",
+    "references": [
+        "Oculus.VR",
+        "meta.xr.mrutilitykit"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

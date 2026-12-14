@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MR Control Web · Formosa</title>
+<style>
+:root{--bg:#F4F1EC;--card:#FFFFFF;--ink:#1E2A2F;--muted:#6B7780;--line:#E2DDD5;--accent:#1F6F68;--accent-ink:#fff;--warn:#B5651D;--bad:#B3261E;--ok:#2E7D4F;--soft:#EAF3F1}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 14px calc(10px) 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.04em;margin-right:auto}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:#ffffff1f;white-space:nowrap}
+.pill.ok{background:#2E7D4F}.pill.bad{background:#B3261E}.pill.warn{background:#B5651D}
+main{max-width:1180px;margin:0 auto;padding:12px;display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:900px){main{grid-template-columns:1.25fr 1fr}.span2{grid-column:1/-1}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+section h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px}
+textarea{min-height:60px;resize:vertical}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.stat div{background:var(--soft);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}
+.preview{background:#11181b;border-radius:10px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#8aa;overflow:hidden}
+.preview img{width:100%;height:100%;object-fit:contain}
+.slider{display:grid;grid-template-columns:7em 1fr 4em;gap:8px;align-items:center;font-size:14px}
+.slider output{text-align:right;font-variant-numeric:tabular-nums}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px}
+.pad button{padding:0}
+.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);width:0}
+#pair{max-width:420px;margin:12vh auto;text-align:center}
+#pair input{font-size:32px;letter-spacing:.4em;text-align:center;width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{font-weight:500}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1}#toast.bad{background:var(--bad)}
+.hidden{display:none!important}
+.objlist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.objlist div{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:8px;padding:4px 4px 4px 10px;font-size:14px}
+.objlist button{min-height:34px}
+a{color:var(--accent)}
+#map{width:100%;max-height:520px;background:#FBFAF7;border:1px solid var(--line);border-radius:12px;touch-action:none;user-select:none}
+#map text{font-size:.028px;fill:#6B7780;font-family:inherit}
+.mapmodes{display:flex;gap:6px;flex-wrap:wrap}
+.mapmodes button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.trunkbar{position:relative;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.trunkbar i{position:absolute;left:0;top:0;bottom:0;background:var(--ok)}
+.trunkbar.over i{background:var(--bad)}
+.heat{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.slice h3{font-size:12px;color:var(--muted);margin:0 0 4px;font-weight:600}
+.slice .g{display:grid;gap:2px}
+.slice .c{width:30px;height:30px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-variant-numeric:tabular-nums;color:#1E2A2F;cursor:pointer;border:2px solid transparent;user-select:none}
+.slice .c.forb{background:repeating-linear-gradient(45deg,#d9d4cc 0 4px,#efebe5 4px 8px)!important;color:#8a8a8a}
+.slice .c.cool{border-color:#B5651D}
+.slice .c.cur{border-color:#1E2A2F;box-shadow:0 0 0 2px #fff inset}
+.legend{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#EAF3F1,#1F6F68)}
+@media(max-width:420px){.slice .c{width:24px;height:24px;font-size:10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>FORMOSA · MR CONTROL</h1>
+  <span id="pLink" class="pill">未連線</span>
+  <span id="pRole" class="pill">—</span>
+  <span id="pHands" class="pill">手部 —</span>
+  <span id="pFps" class="pill">FPS —</span>
+  <span id="pBat" class="pill">電量 —</span>
+  <span id="pRtt" class="pill">延遲 —</span>
+</header>
+
+<div id="pair" class="hidden">
+  <section>
+    <h2>配對頭顯</h2>
+    <p class="muted">用手機相機掃描頭顯中的 QR 即可取得控制權；或輸入頭顯顯示的 6 位數配對碼。</p>
+    <input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+    <div class="row" style="margin-top:10px;justify-content:center"><button class="primary" id="btnPair">取得控制權</button></div>
+    <p id="pairMsg" class="muted"></p>
+  </section>
+</div>
+
+<main id="app" class="hidden">
+  <section id="viewerNote" class="span2 hidden">
+    <b>目前為唯讀監看。</b> <span class="muted">另一台裝置已取得控制權。</span>
+    <button id="btnTake" style="margin-left:8px">重新取得控制權</button>
+  </section>
+
+  <section>
+    <h2>受試者資料</h2>
+    <div class="grid2">
+      <label>受試者編號 *<input id="sId" maxlength="40" placeholder="例如 S001"></label>
+      <label>年齡 *<input id="sAge" type="number" min="1" max="120" inputmode="numeric"></label>
+      <label>性別 *<select id="sSex"><option value="">請選擇</option><option value="male">男</option><option value="female">女</option><option value="other">其他</option><option value="undisclosed">不透露</option></select></label>
+      <label>慣用手<select id="sHand"><option value="">—</option><option value="right">右手</option><option value="left">左手</option><option value="ambi">雙手</option></select></label>
+      <label>患側<select id="sSide"><option value="">—</option><option value="left">左側</option><option value="right">右側</option><option value="both">雙側</option><option value="none">無</option></select></label>
+      <label>備註<input id="sNotes" maxlength="200"></label>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="primary ctl" id="btnSubject">儲存受試者資料</button><span id="subjectSaved" class="muted"></span></div>
+  </section>
+
+  <section>
+    <h2>頭顯畫面</h2>
+    <div class="preview" id="preview"><span>畫面關閉</span></div>
+    <div class="row" style="margin-top:8px">
+      <button class="primary ctl" id="btnViewHeadset">患者實際畫面</button>
+      <button class="ctl" id="btnViewVirtual">僅虛擬物件</button>
+      <button class="ctl" id="btnViewOff">關閉</button>
+    </div>
+    <p id="viewNote" class="muted">「患者實際畫面」含透視背景；第一次開啟時，需有人在頭顯中按「開始」允許分享。</p>
+  </section>
+
+  <section>
+    <h2>桌面校準</h2>
+    <div class="row">
+      <select id="calMode" style="flex:1"><option value="auto">自動偵測桌面</option><option value="both_hands">雙手平放</option><option value="one_hand">單手平放（患側無法張開時）</option><option value="manual">治療師手動放置</option></select>
+      <button class="primary ctl" id="btnCal">開始校準</button>
+    </div>
+    <p id="calStage" class="muted">尚未校準</p>
+    <div class="progress"><i id="calBar"></i></div>
+    <div class="row" style="margin-top:10px;align-items:flex-start;gap:16px">
+      <div class="pad">
+        <span></span><button class="ctl" data-adj="0,0,0.01,0">遠</button><span></span>
+        <button class="ctl" data-adj="-0.01,0,0,0">左</button><button class="ctl" data-adj="0,0.005,0,0">高</button><button class="ctl" data-adj="0.01,0,0,0">右</button>
+        <button class="ctl" data-adj="0,0,0,-2">↺</button><button class="ctl" data-adj="0,0,-0.01,0">近</button><button class="ctl" data-adj="0,0,0,2">↻</button>
+        <span></span><button class="ctl" data-adj="0,-0.005,0,0">低</button><span></span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="primary ctl" id="btnCalOk">確認校準</button>
+        <button class="ctl" id="btnCalCancel">取消</button>
+        <span class="muted">每次 1 cm／高度 5 mm／旋轉 2°</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>訓練</h2>
+    <div class="row" style="margin-bottom:8px"><select id="taskKind" style="flex:1"><option value="touch">碰觸目標</option><option value="bubbles">自適應泡泡 Adaptive Bubble Lab</option></select></div>
+    <div class="stat">
+      <div><b id="tState">—</b><span>狀態</span></div>
+      <div><b id="tTouch">0</b><span id="tTouchLabel">完成次數</span></div>
+      <div><b id="tTime">0:00</b><span>時間</span></div>
+    </div>
+    <p id="taskHint" class="muted"></p>
+    <div class="row">
+      <button class="primary ctl" id="btnStart">開始</button>
+      <button class="ctl" id="btnPause">暫停</button>
+      <button class="ctl" id="btnResume">繼續</button>
+      <button class="danger ctl" id="btnStop">結束</button>
+    </div>
+  </section>
+
+  <section class="span2" id="placeSec">
+    <h2>擺放與協助 · 治療師決定物件與目標的位置</h2>
+    <p class="muted" style="margin-top:-4px">俯視桌面（下方是患者）。拖曳物件或目標即可在頭顯中移動；虛線圈為患者伸手範圍的 50%／80%／100%。</p>
+    <div class="mapmodes" id="mapModes">
+      <button data-mode="move" class="on">移動</button>
+      <button data-mode="target">＋目標</button>
+      <button data-mode="object">＋物件</button>
+      <button data-mode="cue">提示（點選後頭顯出現光圈）</button>
+      <button data-mode="delete">刪除</button>
+      <select id="mapKind"><option value="cube">積木</option><option value="sphere">球</option><option value="cylinder">圓柱</option></select>
+    </div>
+    <svg id="map" viewBox="0 0 1 1" style="margin-top:8px"></svg>
+    <p id="mapInfo" class="muted">—</p>
+    <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+      <div>
+        <b style="font-size:14px">快速擺放（分級）</b>
+        <div class="row" style="margin-top:6px">
+          <select id="gSide"><option value="affected">患側</option><option value="midline">中線前方</option><option value="unaffected">健側</option><option value="cross">跨中線（伸向健側）</option><option value="all">扇形全部方向</option></select>
+          <label style="flex-direction:row;align-items:center;gap:4px">距離 <input id="gPct" type="number" min="30" max="130" step="5" value="80" style="width:70px">% </label>
+          <label style="flex-direction:row;align-items:center;gap:4px">數量 <input id="gCount" type="number" min="1" max="10" value="4" style="width:60px"></label>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="primary ctl" id="btnGenTargets">設為目標</button>
+          <button class="ctl" id="btnGenObjects">擺放物件</button>
+          <select id="tOrder"><option value="sequence">目標依序出現</option><option value="random">目標隨機出現</option></select>
+          <button class="ctl" id="btnClearTargets">清除目標（改回隨機位置）</button>
+        </div>
+        <p class="muted">超過 100% 需要前傾軀幹才碰得到，適合配合軀幹監測使用。</p>
+      </div>
+      <div>
+        <b style="font-size:14px">伸手範圍量測</b>
+        <div class="row" style="margin-top:6px">
+          <select id="rHand"><option value="right">右手</option><option value="left">左手</option></select>
+          <button class="primary ctl" id="btnReach">開始量測（8 秒）</button>
+        </div>
+        <div class="progress" style="margin-top:8px"><i id="reachBar"></i></div>
+        <p id="reachInfo" class="muted">尚未量測：使用預設 50 cm。患者坐正，用該手往前、左、右盡量伸遠。</p>
+      </div>
+      <div>
+        <b style="font-size:14px">軀幹代償監測</b>
+        <div style="margin-top:6px" class="muted">前傾 <span id="tkF">—</span>　側傾 <span id="tkL">—</span>　代償次數 <span id="tkE">0</span></div>
+        <div class="trunkbar" id="tkBar" style="margin-top:6px"><i></i></div>
+        <div class="slider" style="margin-top:6px"><span>容許位移</span><input type="range" id="tkTh" min="0.02" max="0.2" step="0.01"><output id="tkThO"></output></div>
+        <div class="row">
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tkCue" style="min-height:auto"> 提醒患者坐正</label>
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tkStrict" style="min-height:auto"> 代償時不計分</label>
+        </div>
+        <div class="row" style="margin-top:6px"><button class="primary ctl" id="btnTrunk">套用</button><button class="ctl" id="btnBaseline">以現在姿勢為基準</button></div>
+      </div>
+      <div>
+        <b style="font-size:14px">擺放範本</b>
+        <div class="row" style="margin-top:6px"><input id="layoutName" maxlength="30" placeholder="例如：右側遠距 80%" style="flex:1"><button class="primary ctl" id="btnLayoutSave">儲存目前擺放</button></div>
+        <div class="objlist" id="layoutList"></div>
+        <p class="muted">範本以桌面座標儲存在頭顯中，重新校準或換桌子後仍可沿用。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="span2" id="bubbleSec">
+    <h2>自適應泡泡 · ADAPTIVE BUBBLE LAB</h2>
+    <p class="muted" style="margin-top:-4px">依 Pelosi 等人（Sci Rep 2024）的 Q-learning：在「做得到但有困難」的位置出更多泡泡。治療師設定的禁止區永遠不會出現泡泡。</p>
+    <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <label>空間配置<select id="bLayout"><option value="table">桌面泡泡</option><option value="wall">垂直平面</option><option value="space">三維空間</option></select></label>
+      <label>網格<select id="bGrid"><option value="product">產品 5×5×3</option><option value="paper">論文 8×8×4</option></select></label>
+      <label>選位策略<select id="bPolicy"><option value="q">C：Q-learning</option><option value="rule">B：規則式自適應</option><option value="fixed">A：固定難度（隨機）</option></select></label>
+      <label>獎勵策略<select id="bReward"><option value="safe">安全模式（失敗降低、連續失敗暫停該格）</option><option value="paper">論文重現（失敗 +0.2）</option></select></label>
+      <label>訓練手<select id="bHand"><option value="right">右手</option><option value="left">左手</option><option value="both">雙手</option></select></label>
+      <label>泡泡數量<input id="bCount" type="number" min="1" max="400"></label>
+      <label>泡泡直徑 (cm)<input id="bDiam" type="number" min="5" max="20" step="1"></label>
+      <label>等待時間 (秒)<input id="bLife" type="number" min="3" max="30" step="1"></label>
+      <label>寬 (cm)<input id="bW" type="number" min="20" max="120" step="5"></label>
+      <label>高 (cm)<input id="bH" type="number" min="10" max="90" step="5"></label>
+      <label>深 (cm)<input id="bD" type="number" min="10" max="60" step="5"></label>
+      <label>探索率 ε（產品模式）<input id="bEps" type="number" min="0" max="0.9" step="0.05"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="bLearn" style="min-height:auto"> 學習中（取消 = 凍結 Q-table）</label>
+      <button class="primary ctl" id="btnBubbleApply">套用設定</button>
+      <button class="ctl" id="btnBubbleResetQ">重設此受試者的學習</button>
+      <span id="bubbleNote" class="muted"></span>
+    </div>
+    <div class="stat" style="margin-top:10px">
+      <div><b id="bProg">0/0</b><span>進度</span></div>
+      <div><b id="bPop">0</b><span>戳破</span></div>
+      <div><b id="bLast">—</b><span>上一顆</span></div>
+      <div><b id="bK">—</b><span>動作品質 K</span></div>
+      <div><b id="bR">—</b><span>AI 獎勵（不給患者看）</span></div>
+      <div><b id="bEpsNow">—</b><span>目前 ε／學習步數</span></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="hMetric"><option value="shows">出現次數</option><option value="rate">成功率</option><option value="k">平均 K</option><option value="q">Q 值（最大）</option></select>
+      <select id="hClick"><option value="forbid">點格子：禁止／允許</option><option value="next">點格子：指定下一顆</option></select>
+      <button class="primary ctl" id="btnCells">套用禁止區</button>
+      <span id="cellsNote" class="muted"></span>
+    </div>
+    <div class="heat" id="heat"></div>
+    <div class="legend"><span>低</span><i></i><span>高</span>　<span>斜線＝禁止　橘框＝暫停中（連續失敗）　黑框＝目前泡泡</span></div>
+  </section>
+
+  <section>
+    <h2>物理參數</h2>
+    <div id="sliders"></div>
+    <div class="row" style="margin-top:8px"><button class="primary ctl" id="btnPhys">套用</button><button class="ctl" id="btnPhysReset">恢復預設</button><span id="physNote" class="muted"></span></div>
+    <p class="muted">質量等為虛擬物理，裸手互動不會產生真實阻力。</p>
+  </section>
+
+  <section>
+    <h2>抓取條件</h2>
+    <div class="row" style="gap:16px">
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gPinch" style="min-height:auto"> 捏取（拇指＋食指）</label>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gGrip" style="min-height:auto"> 握取（整手）</label>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gAssist" style="min-height:auto"> 輔助模式</label>
+    </div>
+    <div id="grabSliders" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px"><button class="primary ctl" id="btnGrab">套用</button><span id="grabNote" class="muted"></span></div>
+    <div class="stat" style="margin-top:8px">
+      <div><b id="gLeft">0</b><span>左手抓取次數</span></div>
+      <div><b id="gRight">0</b><span>右手抓取次數</span></div>
+      <div><b id="gHeld">—</b><span>目前抓著</span></div>
+    </div>
+    <p class="muted">輔助模式：門檻降為 60%、抓取範圍加倍，適合手指無力或張不開時。</p>
+  </section>
+
+  <section>
+    <h2>桌面物件</h2>
+    <div class="row">
+      <select id="objKind"><option value="cube">積木</option><option value="sphere">球</option><option value="cylinder">圓柱</option></select>
+      <label style="flex-direction:row;align-items:center">左右<input id="objX" type="number" step="0.05" value="0" style="width:80px"></label>
+      <label style="flex-direction:row;align-items:center">前後<input id="objZ" type="number" step="0.05" value="0" style="width:80px"></label>
+      <button class="primary ctl" id="btnSpawn">新增</button>
+      <button class="ctl" id="btnReset">清空場景</button>
+    </div>
+    <p class="muted">座標為桌面中心起算（公尺），右／遠為正。</p>
+    <div class="objlist" id="objList"></div>
+  </section>
+
+  <section>
+    <h2>患者提示</h2>
+    <div class="chips" id="presets"></div>
+    <div class="row" style="margin-top:8px">
+      <input id="instText" maxlength="120" placeholder="自訂提示文字" style="flex:1">
+      <button class="primary ctl" id="btnInst">送出</button>
+      <button class="ctl" id="btnInstClear">清除</button>
+    </div>
+    <p class="muted">頭顯目前顯示：<span id="instNow">—</span></p>
+  </section>
+
+  <section>
+    <h2>紀錄匯出</h2>
+    <div class="row"><button id="btnSessions">列出紀錄</button><span class="muted">紀錄存在頭顯中，可直接下載 JSONL。</span></div>
+    <div id="sessions" class="objlist"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const ERR = {not_paired:'尚未配對',not_controller:'目前為唯讀，請重新取得控制權',subject_required:'請先儲存受試者編號、性別與年齡',subject_id_required:'請輸入受試者編號',subject_id_invalid:'編號不可含 / \\ . :',age_invalid:'年齡不正確',calibration_required:'請先完成桌面校準',task_active:'訓練進行中，請先結束',not_running:'訓練未在進行',not_paused:'訓練未暫停',nothing_to_confirm:'沒有可確認的校準',spawn_failed:'無法新增（請先校準或物件已滿 20 個）',no_such_object:'物件不存在',text_length:'提示需 1–120 字',bad_task:'訓練種類錯誤',no_allowed_cells:'所有格子都被禁止了',bubbles_unavailable:'頭顯沒有泡泡關卡',bubble_required:'缺少泡泡設定',bad_cell:'無法指定這一格（已禁止？）',nothing_to_highlight:'目前沒有可提示的目標',too_many_targets:'目標最多 30 個',bad_name:'範本名稱不可空白或含 / \\ . :',no_such_layout:'找不到這個範本',no_storage:'頭顯無法儲存範本',trunk_required:'缺少軀幹設定',headset_view_unsupported:'此裝置無法分享頭顯畫面',bad_source:'畫面來源錯誤',grab_required:'缺少抓取參數',bad_mode:'校準模式錯誤',unknown_command:'頭顯不支援此指令'};
+const STAGE = {none:'尚未校準',detecting:'正在自動尋找桌面…',waiting_for_hands:'等待手掌平放在桌面…',sampling:'取樣中，請保持不動',review:'請確認桌面位置，可微調後按「確認校準」',done:'已校準'};
+const TASK = {idle:'未開始',running:'進行中',paused:'暫停'};
+const PRESETS = ['請將雙手放在桌上','請慢慢伸手碰觸目標','做得很好！','請休息一下','請坐正，看向桌面'];
+const SLIDERS = [
+  ['gravityScale','重力倍率',0.1,2,0.05,''],['mass','物件質量',0.05,5,0.05,' kg'],['friction','摩擦力',0,1,0.05,''],
+  ['bounciness','彈性',0,1,0.05,''],['damping','移動阻尼',0,10,0.1,''],['objectScale','物件大小',0.5,3,0.1,'×'],['targetRadius','目標半徑',0.03,0.15,0.005,' m']];
+const GRAB_SLIDERS = [['pinchThreshold','捏取門檻',0.2,1,0.05,''],['gripThreshold','握取門檻',0.2,1,0.05,''],['releaseRatio','放開比例',0.2,0.95,0.05,''],['grabRadius','抓取範圍',0.02,0.12,0.005,' m']];
+const SOURCE = {scene:'空間掃描', depth:'深度感測', hands:'手掌', manual:'手動'};
+const CALERR = {no_scene_no_depth:'頭顯沒有空間掃描資料，也無法使用深度感測', no_surface:'視野中找不到水平桌面', not_found:'找不到桌面', no_detector:'頭顯不支援自動偵測'};
+const VIEWST = {requesting:'等待頭顯中按「開始」允許分享…', running:'患者實際畫面（含透視）', denied:'頭顯中拒絕了分享，可再按一次「患者實際畫面」', stopped:'分享已停止', unsupported:'此裝置無法分享頭顯畫面'};
+let grabDirty = false, bubbleDirty = false, cellsDirty = false, localForbidden = null;
+const RESULT = {pop:'戳破', miss:'未碰到', invalid:'追蹤失效（不計）', '':'—'};
+const DEFAULT_PHYS = {gravityScale:1,mass:0.3,friction:0.6,bounciness:0.1,damping:0.2,objectScale:1,targetRadius:0.06};
+
+let ws = null, role = 'unpaired', code = '', seq = 0, state = null, previewUrl = null, retry = 0;
+let subjectDirty = false, physDirty = false;
+const url = new URL(location.href);
+// cloud mode: the page is served by the relay (https) and reaches the headset through room ?r=…; LAN mode: served by the headset
+const room = url.searchParams.get('r') || '';
+const cloud = !!room;
+code = url.searchParams.get('k') || localStorage.getItem('formosa.mr.code') || '';
+if (url.searchParams.has('k')) history.replaceState(null, '', location.pathname + (cloud ? '?r=' + encodeURIComponent(room) : ''));
+let hostOnline = true;
+
+function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', 2600); }
+function send(type, extra = {}) {
+  if (!ws || ws.readyState !== 1) { toast('尚未連線到頭顯', true); return; }
+  ws.send(JSON.stringify(Object.assign({id: 'c' + (++seq), type}, extra)));
+}
+function pill(id, text, cls) { const p = $(id); p.textContent = text; p.className = 'pill' + (cls ? ' ' + cls : ''); }
+
+function connect() {
+  pill('pLink', '連線中…', 'warn');
+  ws = new WebSocket(cloud ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${encodeURIComponent(room)}?role=controller` : `ws://${location.host}/ws`);
+  ws.binaryType = 'blob';
+  ws.onopen = () => { retry = 0; pill('pLink', cloud ? '雲端連線' : '已連線', 'ok'); if (cloud) return; if (code) send('pair', {code}); else showPair(); };
+  ws.onclose = () => { pill('pLink', '連線中斷', 'bad'); ws = null; setTimeout(connect, Math.min(5000, 500 * 2 ** retry++)); };
+  ws.onmessage = e => {
+    if (e.data instanceof Blob) { if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = URL.createObjectURL(e.data); const img = $('preview').querySelector('img') || document.createElement('img'); img.src = previewUrl; if (!img.parentNode) { $('preview').textContent = ''; $('preview').appendChild(img); } return; }
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'relay') {   // cloud relay: is the headset connected to the room?
+      hostOnline = m.host;
+      if (!m.host) { pill('pLink', '頭顯離線（等待頭顯連上雲端）', 'bad'); return; }
+      pill('pLink', '雲端連線', 'ok');
+      if (code) send('pair', {code}); else showPair();
+      return;
+    }
+    if (m.type === 'hello') onHello(m);
+    else if (m.type === 'ack') onAck(m);
+    else if (m.type === 'state') onState(m);
+  };
+}
+
+function onHello(m) {
+  role = m.role;
+  if (m.reason === 'bad_code') { localStorage.removeItem('formosa.mr.code'); code = ''; $('pairMsg').textContent = '配對碼錯誤，請再試一次。'; showPair(); return; }
+  if (m.reason === 'locked') { $('pairMsg').textContent = '錯誤次數過多，請 30 秒後再試。'; showPair(); return; }
+  if (m.reason === 'taken_over') toast('控制權已被另一台裝置取得', true);
+  if (role === 'controller') { localStorage.setItem('formosa.mr.code', code); toast('已取得控制權'); }
+  if (role === 'unpaired') { if (code && !m.reason) return; showPair(); return; }   // greeting before our pair answer
+  $('pair').classList.add('hidden'); $('app').classList.remove('hidden');
+  applyRole();
+}
+function showPair() { $('app').classList.add('hidden'); $('pair').classList.remove('hidden'); $('code').focus(); }
+function applyRole() {
+  pill('pRole', role === 'controller' ? '控制中' : '唯讀', role === 'controller' ? 'ok' : 'warn');
+  $('viewerNote').classList.toggle('hidden', role === 'controller');
+  document.querySelectorAll('.ctl').forEach(b => b.disabled = role !== 'controller');
+  if (state) updateTaskButtons();
+}
+function onAck(m) {
+  if (!m.ok && m.command === 'targets.set') { localTargets = null; renderPlacement.key = null; }
+  if (!m.ok) { toast(ERR[m.error] || m.error || '失敗', true); return; }
+  if (m.command === 'subject.set') { subjectDirty = false; $('subjectSaved').textContent = '已儲存 ' + new Date().toLocaleTimeString(); toast('受試者資料已儲存'); }
+  else if (m.command === 'physics.update') { physDirty = false; setSliders(m.physics); $('physNote').textContent = '頭顯已套用'; toast('物理參數已套用'); }
+  else if (m.command === 'calibration.confirm') toast('桌面校準完成');
+  else if (m.command === 'targets.set') { localTargets = null; renderPlacement.key = null; }
+  else if (m.command === 'trunk.settings') { trunkDirty = false; toast('軀幹監測設定已套用'); }
+  else if (m.command === 'trunk.baseline') toast('已設定坐姿基準');
+  else if (m.command === 'reach.measure') toast('開始量測伸手範圍');
+  else if (m.command === 'layout.save') { toast('範本已儲存'); $('layoutName').value = ''; }
+  else if (m.command === 'layout.load') toast('已載入範本');
+  else if (m.command === 'object.highlight') toast('頭顯已顯示提示光圈');
+  else if (m.command === 'bubble.settings') { bubbleDirty = false; localForbidden = null; $('bubbleNote').textContent = '頭顯已套用'; toast('泡泡設定已套用'); }
+  else if (m.command === 'bubble.cells') { cellsDirty = false; localForbidden = null; $('cellsNote').textContent = '頭顯已套用'; toast('禁止區已套用'); }
+  else if (m.command === 'bubble.next') toast('下一顆泡泡已指定');
+  else if (m.command === 'bubble.reset_q') toast('已重設學習');
+  else if (m.command === 'interaction.update') { grabDirty = false; setGrab(m.grab); $('grabNote').textContent = '頭顯已套用'; toast('抓取條件已套用'); }
+  else if (m.command === 'object.spawn') toast('已新增物件');
+  else if (m.command === 'instruction.show') toast('提示已送出');
+}
+
+function fmtTime(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function onState(s) {
+  state = s;
+  if (s.role !== role) { role = s.role; applyRole(); }
+  pill('pHands', `左手 ${s.leftTracked ? '✓' : '✕'}　右手 ${s.rightTracked ? '✓' : '✕'}`, s.leftTracked && s.rightTracked ? 'ok' : (s.leftTracked || s.rightTracked ? 'warn' : 'bad'));
+  pill('pFps', `FPS ${Math.round(s.fps)}`, s.fps < 60 ? 'warn' : '');
+  pill('pBat', s.battery >= 0 ? `電量 ${Math.round(s.battery * 100)}%` : '電量 —', s.battery >= 0 && s.battery < 0.2 ? 'bad' : '');
+  if (s.pong && s.pong !== onState.lastPong) { onState.lastPong = s.pong; const rtt = Date.now() - s.pong; pill('pRtt', `延遲 ${rtt} ms`, rtt > 300 ? 'warn' : ''); }
+  if (!subjectDirty) fillSubject(s.subject);
+  if (!physDirty) setSliders(s.physics);
+  const st = s.calibration;
+  $('calStage').textContent = (STAGE[st] || st)
+    + (st === 'review' || st === 'done' ? `（${SOURCE[s.calibrationSource] || '—'}，品質 ${Math.round(s.calibrationQuality * 100)}%，桌面 ${Math.round(s.tableWidth * 100)}×${Math.round(s.tableDepth * 100)} cm）` : '')
+    + (st === 'none' && s.calibrationError ? `　自動偵測失敗：${CALERR[s.calibrationError] || s.calibrationError}` : '');
+  $('calBar').style.width = (st === 'done' ? 100 : Math.round(s.calibrationProgress * 100)) + '%';
+  $('tState').textContent = TASK[s.task] || s.task; $('tTime').textContent = fmtTime(s.taskSeconds);
+  const bub = s.taskKind === 'bubbles';
+  $('tTouch').textContent = bub ? `${s.bubble.popped}/${s.bubble.done}` : s.touches; $('tTouchLabel').textContent = bub ? '戳破／已出現' : '完成次數';
+  if (s.task !== 'idle') $('taskKind').value = s.taskKind;
+  $('taskKind').disabled = s.task !== 'idle' || role !== 'controller';
+  $('instNow').textContent = s.instruction || '—';
+  if (s.view === 'off' && $('preview').querySelector('img')) $('preview').innerHTML = '<span>畫面關閉</span>';
+  $('viewNote').textContent = s.view === 'headset' ? (VIEWST[s.viewStatus] || s.viewStatus) : s.view === 'virtual' ? '僅虛擬物件（不含透視背景）' : '「患者實際畫面」含透視背景；第一次開啟時，需有人在頭顯中按「開始」允許分享。';
+  if (!grabDirty) setGrab(s.grab);
+  $('gLeft').textContent = s.grabsLeft; $('gRight').textContent = s.grabsRight;
+  $('gHeld').textContent = [s.heldLeft ? '左 #' + s.heldLeft : '', s.heldRight ? '右 #' + s.heldRight : ''].filter(Boolean).join('　') || '—';
+  renderObjects(s.objects || []);
+  renderBubble(s);
+  renderPlacement(s);
+  updateTaskButtons();
+}
+function updateTaskButtons() {
+  const s = state, c = role === 'controller';
+  const subjOk = s.subject && s.subject.subjectId && s.subject.sex && s.subject.age > 0;
+  const calOk = s.calibration === 'done' || (s.calibration !== 'none' && s.calibrationMode && s.calibration !== 'waiting_for_hands' && s.calibration !== 'sampling' && s.calibration !== 'review');
+  $('btnStart').disabled = !c || s.task !== 'idle' || !subjOk || s.calibration !== 'done';
+  $('btnPause').disabled = !c || s.task !== 'running';
+  $('btnResume').disabled = !c || s.task !== 'paused';
+  $('btnStop').disabled = !c || s.task === 'idle';
+  $('btnCalOk').disabled = !c || s.calibration !== 'review' && s.calibration !== 'done';
+  $('taskHint').textContent = !subjOk ? '開始前請先儲存受試者資料。' : s.calibration !== 'done' ? '開始前請先完成桌面校準。' : '';
+}
+function fillSubject(s) {
+  if (!s) return;
+  $('sId').value = s.subjectId || ''; $('sAge').value = s.age > 0 ? s.age : ''; $('sSex').value = s.sex || '';
+  $('sHand').value = s.handedness || ''; $('sSide').value = s.affectedSide || ''; $('sNotes').value = s.notes || '';
+}
+function renderObjects(list) {
+  const key = JSON.stringify(list.map(o => o.id));
+  if (key === renderObjects.key) return; renderObjects.key = key;
+  const box = $('objList'); box.innerHTML = '';
+  const names = {cube:'積木', sphere:'球', cylinder:'圓柱'};
+  for (const o of list) {
+    const d = document.createElement('div');
+    d.innerHTML = `<span>#${o.id} ${names[o.kind] || o.kind}</span>`;
+    const b = document.createElement('button'); b.textContent = '移除'; b.className = 'ctl'; b.disabled = role !== 'controller';
+    b.onclick = () => send('object.remove', {objectId: o.id}); d.appendChild(b); box.appendChild(d);
+  }
+}
+
+// sliders
+for (const [k, label, min, max, step, unit] of SLIDERS) {
+  const row = document.createElement('div'); row.className = 'slider';
+  row.innerHTML = `<span>${label}</span><input type="range" id="ph_${k}" min="${min}" max="${max}" step="${step}"><output id="pho_${k}"></output>`;
+  $('sliders').appendChild(row);
+  const inp = row.querySelector('input');
+  inp.oninput = () => { physDirty = true; $('physNote').textContent = '尚未套用'; $('pho_' + k).textContent = (+inp.value).toFixed(step < 0.01 ? 3 : 2) + unit; };
+}
+function setSliders(p) {
+  if (!p) return;
+  for (const [k, , , , step, unit] of SLIDERS) { $('ph_' + k).value = p[k]; $('pho_' + k).textContent = (+p[k]).toFixed(step < 0.01 ? 3 : 2) + unit; }
+}
+function readSliders() { const p = {}; for (const [k] of SLIDERS) p[k] = parseFloat($('ph_' + k).value); return p; }
+
+// grab sliders
+for (const [k, label, min, max, step, unit] of GRAB_SLIDERS) {
+  const row = document.createElement('div'); row.className = 'slider';
+  row.innerHTML = `<span>${label}</span><input type="range" id="g_${k}" min="${min}" max="${max}" step="${step}"><output id="go_${k}"></output>`;
+  $('grabSliders').appendChild(row);
+  const inp = row.querySelector('input');
+  inp.oninput = () => { grabDirty = true; $('grabNote').textContent = '尚未套用'; $('go_' + k).textContent = (+inp.value).toFixed(step < 0.01 ? 3 : 2) + unit; };
+}
+['gPinch','gGrip','gAssist'].forEach(id => $(id).addEventListener('change', () => { grabDirty = true; $('grabNote').textContent = '尚未套用'; }));
+function setGrab(g) {
+  if (!g) return;
+  $('gPinch').checked = g.allowPinch; $('gGrip').checked = g.allowGrip; $('gAssist').checked = g.assist;
+  for (const [k, , , , step, unit] of GRAB_SLIDERS) { $('g_' + k).value = g[k]; $('go_' + k).textContent = (+g[k]).toFixed(step < 0.01 ? 3 : 2) + unit; }
+}
+function readGrab() { const g = {allowPinch: $('gPinch').checked, allowGrip: $('gGrip').checked, assist: $('gAssist').checked}; for (const [k] of GRAB_SLIDERS) g[k] = parseFloat($('g_' + k).value); return g; }
+
+// ---------------------------------------------------------------- placement map
+const SECTORS = 9, DEFAULT_REACH = 0.5;
+let mapMode = 'move', drag = null, trunkDirty = false, localTargets = null;
+document.querySelectorAll('#mapModes [data-mode]').forEach(b => b.onclick = () => {
+  mapMode = b.dataset.mode; document.querySelectorAll('#mapModes [data-mode]').forEach(x => x.classList.toggle('on', x === b));
+});
+function reachAt(sectors, ang) {   // same interpolation as Placement.ReachAt on the headset
+  const f = Math.max(0, Math.min(SECTORS - 1, (ang + 90) / 180 * (SECTORS - 1)));
+  const a = Math.floor(f), b = Math.min(a + 1, SECTORS - 1), ra = sectors[a], rb = sectors[b];
+  if (ra <= 0) return rb; if (rb <= 0) return ra; return ra + (rb - ra) * (f - a);
+}
+function reachInfo(s) {
+  const r = s.reach || {}, measured = r.sectors && r.sectors.some(v => v > 0);
+  const origin = measured ? {x: r.originX, z: r.originZ} : {x: 0, z: -(s.tableDepth || 0.6) / 2 - 0.12};
+  return {measured, origin, at: ang => measured ? (reachAt(r.sectors, ang) || DEFAULT_REACH) : DEFAULT_REACH};
+}
+function generate(origin, at, side, affected, pct, count, W, D) {   // port of Placement.Generate
+  const sign = affected === 'left' ? -1 : 1, R = {affected: [20, 75], unaffected: [-75, -20], midline: [-15, 15], cross: [-60, -25], all: [-75, 75]}[side];
+  const pts = [];
+  for (let i = 0; i < count; i++) {
+    const t = count === 1 ? 0.5 : i / (count - 1), ang = sign * (R[0] + (R[1] - R[0]) * t), d = at(ang) * pct, rad = ang * Math.PI / 180;
+    pts.push({x: Math.max(-W / 2 + 0.05, Math.min(W / 2 - 0.05, origin.x + Math.sin(rad) * d)), z: Math.max(-D / 2 + 0.05, Math.min(D / 2 - 0.05, origin.z + Math.cos(rad) * d))});
+  }
+  return pts;
+}
+const svgNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function svgPoint(evt) { const m = $('map'), p = m.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY; const q = p.matrixTransform(m.getScreenCTM().inverse()); return {x: q.x, z: -q.y}; }
+function renderPlacement(s) {
+  const W = s.tableWidth || 0.9, D = s.tableDepth || 0.6, ri = reachInfo(s), aff = (s.subject && s.subject.affectedSide) || '';
+  const targets = localTargets || s.targets || [];
+  const key = JSON.stringify([W, D, ri.origin, s.reach && s.reach.sectors, aff, targets, s.targetIndex, s.highlight, (s.objects || []).map(o => [o.id, o.kind, o.x.toFixed(3), o.z.toFixed(3)]), drag ? 1 : 0]);
+  if (!drag && key !== renderPlacement.key) {
+    renderPlacement.key = key;
+    const m = $('map'); m.innerHTML = '';
+    const x0 = -W / 2 - 0.08, x1 = W / 2 + 0.08, zTop = D / 2 + 0.06, zBot = Math.min(-D / 2, ri.origin.z) - 0.1;
+    m.setAttribute('viewBox', `${x0} ${-zTop} ${x1 - x0} ${zTop - zBot}`);
+    if (aff === 'left' || aff === 'right') {
+      el('rect', {x: aff === 'left' ? -W / 2 : 0, y: -D / 2, width: W / 2, height: D, fill: '#F6E7D8'}, m);
+      el('text', {x: aff === 'left' ? -W / 2 + 0.02 : W / 2 - 0.12, y: -D / 2 + 0.04}, m).textContent = '患側';
+    }
+    el('rect', {x: -W / 2, y: -D / 2, width: W, height: D, fill: 'none', stroke: '#1F6F68', 'stroke-width': 0.004, rx: 0.01}, m);
+    el('line', {x1: 0, y1: -D / 2, x2: 0, y2: D / 2, stroke: '#9AA5AB', 'stroke-width': 0.002, 'stroke-dasharray': '0.01 0.01'}, m);
+    // reach rings (50/80/100% of the measured envelope)
+    for (const pct of [0.5, 0.8, 1]) {
+      const pts = [];
+      for (let a = -90; a <= 90; a += 5) { const d = ri.at(a) * pct, rad = a * Math.PI / 180; pts.push(`${ri.origin.x + Math.sin(rad) * d},${-(ri.origin.z + Math.cos(rad) * d)}`); }
+      el('polyline', {points: pts.join(' '), fill: 'none', stroke: pct === 1 ? '#1F6F68' : '#7FB3AD', 'stroke-width': 0.003, 'stroke-dasharray': pct === 1 ? '' : '0.012 0.008'}, m);
+      const lab = el('text', {x: ri.origin.x + 0.005, y: -(ri.origin.z + ri.at(0) * pct) - 0.006}, m); lab.textContent = Math.round(pct * 100) + '%';
+    }
+    el('path', {d: `M ${ri.origin.x - 0.08} ${-ri.origin.z + 0.04} A 0.08 0.08 0 0 1 ${ri.origin.x + 0.08} ${-ri.origin.z + 0.04} Z`, fill: '#1E2A2F'}, m);
+    el('text', {x: ri.origin.x - 0.03, y: -ri.origin.z + 0.075}, m).textContent = '患者';
+    targets.forEach((t, i) => {
+      const g = el('g', {'data-kind': 'target', 'data-i': i, style: 'cursor:grab'}, m);
+      const cur = i === s.targetIndex && s.task !== 'idle' && s.taskKind === 'touch';
+      el('circle', {cx: t.x, cy: -t.z, r: 0.03, fill: cur ? '#FFD34D' : '#FFF4C7', stroke: '#B5651D', 'stroke-width': cur ? 0.005 : 0.003}, g);
+      const tx = el('text', {x: t.x - 0.007, y: -t.z + 0.009}, g); tx.textContent = i + 1; tx.style.fill = '#1E2A2F';
+    });
+    const colors = {cube: '#EE8C3D', sphere: '#4A8FD9', cylinder: '#8CC24A'};
+    (s.objects || []).forEach(o => {
+      const g = el('g', {'data-kind': 'object', 'data-id': o.id, style: 'cursor:grab'}, m);
+      if (s.highlight === 'object:' + o.id) el('circle', {cx: o.x, cy: -o.z, r: 0.045, fill: 'none', stroke: '#2E7D4F', 'stroke-width': 0.006}, g);
+      if (o.kind === 'cube') el('rect', {x: o.x - 0.022, y: -o.z - 0.022, width: 0.044, height: 0.044, rx: 0.004, fill: colors.cube}, g);
+      else el('circle', {cx: o.x, cy: -o.z, r: 0.024, fill: colors[o.kind] || '#999'}, g);
+      const tx = el('text', {x: o.x - 0.008, y: -o.z + 0.009}, g); tx.textContent = o.id; tx.style.fill = '#fff';
+    });
+    if (s.highlight === 'target' && targets[s.targetIndex]) { const t = targets[s.targetIndex]; el('circle', {cx: t.x, cy: -t.z, r: 0.05, fill: 'none', stroke: '#2E7D4F', 'stroke-width': 0.006}, m); }
+  }
+  // reach + trunk panels
+  const r = s.reach || {};
+  $('reachBar').style.width = Math.round((r.progress || 0) * 100) + '%';
+  $('reachInfo').textContent = r.measuring ? '量測中…請盡量往各方向伸遠' : ri.measured
+    ? `已量測（${r.hand === 'left' ? '左' : '右'}手）：正前方 ${Math.round(ri.at(0) * 100)} cm，左側 ${Math.round(ri.at(-90) * 100)} cm，右側 ${Math.round(ri.at(90) * 100)} cm`
+    : '尚未量測：使用預設 50 cm。患者坐正，用該手往前、左、右盡量伸遠。';
+  const tk = s.trunk || {settings: {}};
+  if (!trunkDirty) { $('tkTh').value = tk.settings.threshold; $('tkThO').textContent = Math.round(tk.settings.threshold * 100) + ' cm'; $('tkCue').checked = tk.settings.cue; $('tkStrict').checked = tk.settings.strict; }
+  $('tkF').textContent = tk.baseline ? (tk.forward * 100).toFixed(1) + ' cm' : '未設基準';
+  $('tkL').textContent = tk.baseline ? (tk.lateral * 100).toFixed(1) + ' cm' : '—';
+  $('tkE').textContent = tk.events;
+  const mag = Math.hypot(tk.forward || 0, tk.lateral || 0);
+  $('tkBar').classList.toggle('over', !!tk.over); $('tkBar').querySelector('i').style.width = Math.min(100, mag / Math.max(0.01, tk.settings.threshold || 0.06) * 100) + '%';
+  const names = s.layouts || [], lk = JSON.stringify(names);
+  if (lk !== renderPlacement.lk) {
+    renderPlacement.lk = lk; const box = $('layoutList'); box.innerHTML = names.length ? '' : '<span class="muted">尚無範本</span>';
+    for (const n of names) {
+      const d = document.createElement('div'); d.innerHTML = `<span></span>`; d.firstChild.textContent = n;
+      const lo = document.createElement('button'); lo.textContent = '載入'; lo.className = 'ctl'; lo.onclick = () => { if (confirm(`載入「${n}」會取代目前桌上的物件與目標？`)) send('layout.load', {name: n}); };
+      const de = document.createElement('button'); de.textContent = '刪除'; de.className = 'ctl'; de.onclick = () => { if (confirm(`刪除範本「${n}」？`)) send('layout.delete', {name: n}); };
+      const wrap = document.createElement('span'); wrap.append(lo, de); d.appendChild(wrap); box.appendChild(d);
+      lo.disabled = de.disabled = role !== 'controller';
+    }
+  }
+}
+function sendTargets(list) { localTargets = list; send('targets.set', {points: list.map(p => ({kind: 'target', x: +p.x.toFixed(3), z: +p.z.toFixed(3)})), order: $('tOrder').value}); }
+$('map').addEventListener('pointerdown', e => {
+  if (role !== 'controller' || !state) return;
+  const g = e.target.closest('g[data-kind]'), p = svgPoint(e);
+  if (mapMode === 'target' && !g) { sendTargets([...(state.targets || []), p]); return; }
+  if (mapMode === 'object' && !g) { send('object.spawn', {kind: $('mapKind').value, x: p.x, z: p.z}); return; }
+  if (!g) return;
+  if (mapMode === 'delete') {
+    if (g.dataset.kind === 'object') send('object.remove', {objectId: +g.dataset.id});
+    else { const l = [...state.targets]; l.splice(+g.dataset.i, 1); sendTargets(l); }
+    return;
+  }
+  if (mapMode === 'cue') { send('object.highlight', g.dataset.kind === 'object' ? {target: 'object', objectId: +g.dataset.id, seconds: 6} : {target: 'target', seconds: 6}); return; }
+  if (mapMode === 'move') { drag = {g, kind: g.dataset.kind, id: +g.dataset.id, i: +g.dataset.i, start: p}; $('map').setPointerCapture(e.pointerId); g.style.cursor = 'grabbing'; }
+});
+$('map').addEventListener('pointermove', e => {
+  if (!state) return;
+  const p = svgPoint(e), ri = reachInfo(state), dx = p.x - ri.origin.x, dz = p.z - ri.origin.z, dist = Math.hypot(dx, dz), ang = Math.atan2(dx, dz) * 180 / Math.PI;
+  $('mapInfo').textContent = `游標：離患者 ${Math.round(dist * 100)} cm，方向 ${ang > 0 ? '右' : '左'} ${Math.abs(Math.round(ang))}°，約為伸手範圍的 ${Math.round(dist / ri.at(Math.max(-90, Math.min(90, ang))) * 100)}%`;
+  if (!drag) return;
+  drag.g.setAttribute('transform', `translate(${p.x - drag.start.x} ${-(p.z - drag.start.z)})`);
+});
+$('map').addEventListener('pointerup', e => {
+  if (!drag) return;
+  const p = svgPoint(e), d = drag; drag = null;
+  const moved = Math.hypot(p.x - d.start.x, p.z - d.start.z) > 0.005;
+  if (moved && d.kind === 'object') { const o = state.objects.find(o => o.id === d.id); if (o) send('object.move', {objectId: d.id, x: o.x + p.x - d.start.x, z: o.z + p.z - d.start.z}); }
+  if (moved && d.kind === 'target') { const l = state.targets.map(t => ({x: t.x, z: t.z})); l[d.i] = {x: l[d.i].x + p.x - d.start.x, z: l[d.i].z + p.z - d.start.z}; sendTargets(l); }
+  renderPlacement.key = null;
+});
+function genPoints() {
+  const ri = reachInfo(state), pct = (parseFloat($('gPct').value) || 80) / 100, n = Math.max(1, Math.min(10, parseInt($('gCount').value, 10) || 4));
+  return generate(ri.origin, ri.at, $('gSide').value, state.subject && state.subject.affectedSide, pct, n, state.tableWidth || 0.9, state.tableDepth || 0.6);
+}
+$('btnGenTargets').onclick = () => { if (state) sendTargets(genPoints()); };
+$('btnGenObjects').onclick = () => { if (state) genPoints().forEach(p => send('object.spawn', {kind: $('mapKind').value, x: p.x, z: p.z})); };
+$('btnClearTargets').onclick = () => sendTargets([]);
+$('tOrder').onchange = () => { if (state && state.targets && state.targets.length) sendTargets(state.targets); };
+$('btnReach').onclick = () => send('reach.measure', {hand: $('rHand').value});
+['tkTh','tkCue','tkStrict'].forEach(id => $(id).addEventListener('input', () => { trunkDirty = true; $('tkThO').textContent = Math.round($('tkTh').value * 100) + ' cm'; }));
+$('btnTrunk').onclick = () => send('trunk.settings', {trunk: {threshold: parseFloat($('tkTh').value), cue: $('tkCue').checked, strict: $('tkStrict').checked}});
+$('btnBaseline').onclick = () => send('trunk.baseline');
+$('btnLayoutSave').onclick = () => { const n = $('layoutName').value.trim(); if (!n) return toast('請輸入範本名稱', true); send('layout.save', {name: n}); };
+
+// ---------------------------------------------------------------- Adaptive Bubble Lab
+['bLayout','bGrid','bPolicy','bReward','bHand','bCount','bDiam','bLife','bW','bH','bD','bEps','bLearn'].forEach(id => $(id).addEventListener('input', () => { bubbleDirty = true; $('bubbleNote').textContent = '尚未套用（改配置或網格會清空熱力圖）'; }));
+function fillBubble(b) {
+  $('bLayout').value = b.layout; $('bGrid').value = b.grid; $('bPolicy').value = b.policy; $('bReward').value = b.reward; $('bHand').value = b.hand;
+  $('bCount').value = b.count; $('bDiam').value = Math.round(b.diameter * 100); $('bLife').value = b.lifetime;
+  $('bW').value = Math.round(b.width * 100); $('bH').value = Math.round(b.height * 100); $('bD').value = Math.round(b.depth * 100);
+  $('bEps').value = b.epsilon; $('bLearn').checked = b.learning;
+}
+function readBubble() {
+  const cur = (state && state.bubble && state.bubble.settings) || {};
+  return Object.assign({}, cur, {layout: $('bLayout').value, grid: $('bGrid').value, policy: $('bPolicy').value, reward: $('bReward').value, hand: $('bHand').value,
+    count: parseInt($('bCount').value, 10) || 30, diameter: (parseFloat($('bDiam').value) || 10) / 100, lifetime: parseFloat($('bLife').value) || 10,
+    width: (parseFloat($('bW').value) || 70) / 100, height: (parseFloat($('bH').value) || 50) / 100, depth: (parseFloat($('bD').value) || 35) / 100,
+    epsilon: parseFloat($('bEps').value) || 0, learning: $('bLearn').checked});
+}
+function heatColor(t) {   // 0..1 → soft teal ramp
+  t = Math.max(0, Math.min(1, t));
+  const a = [234, 243, 241], b = [31, 111, 104];
+  const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function renderBubble(s) {
+  const b = s.bubble; if (!b || !b.nx) return;
+  if (!bubbleDirty) fillBubble(b.settings);
+  $('bProg').textContent = `${b.done}/${b.settings.count}`; $('bPop').textContent = b.popped;
+  $('bLast').textContent = RESULT[b.lastResult] || b.lastResult;
+  $('bK').textContent = b.lastResult === 'pop' ? b.lastK.toFixed(2) : '—';
+  $('bR').textContent = b.lastResult && b.lastResult !== 'invalid' && b.settings.policy === 'q' ? (b.lastReward >= 0 ? '+' : '') + b.lastReward.toFixed(2) : '—';
+  $('bEpsNow').textContent = b.settings.policy === 'q' ? `${Math.round(b.epsilon * 100)}%／${b.qSteps}` : b.ruleLevel >= 0 ? `難度 ${Math.round(b.ruleLevel * 100)}%` : '—';
+  const forb = new Set(localForbidden || b.forbidden), cool = new Set(b.cooling);
+  const metric = $('hMetric').value, n = b.nx * b.ny * b.nz;
+  const val = i => metric === 'shows' ? b.shows[i] : metric === 'rate' ? (b.shows[i] ? b.pops[i] / b.shows[i] : null) : metric === 'k' ? (b.pops[i] ? b.meanK[i] : null) : b.qmax[i];
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < n; i++) { const v = val(i); if (v !== null && !forb.has(i)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  if (metric === 'rate' || metric === 'k') { lo = 0; hi = 1; }
+  const key = JSON.stringify([metric, b.nx, b.ny, b.nz, [...forb], [...cool], b.current, b.shows, b.pops, b.qmax.map(v => v.toFixed(2))]);
+  if (key === renderBubble.key) return; renderBubble.key = key;
+  const heat = $('heat'); heat.innerHTML = '';
+  // tabletop: one slice of x × z (far at the top); wall: x × y; space: one x × y slice per depth layer
+  const table = b.ny === 1;
+  const slices = table ? 1 : b.nz, rows = table ? b.nz : b.ny;
+  for (let sl = 0; sl < slices; sl++) {
+    const box = document.createElement('div'); box.className = 'slice';
+    box.innerHTML = `<h3>${table ? '桌面（上＝遠）' : b.nz === 1 ? '垂直平面（面向患者）' : `深度 ${sl + 1}${sl === 0 ? '（近）' : sl === b.nz - 1 ? '（遠）' : ''}`}</h3>`;
+    const g = document.createElement('div'); g.className = 'g'; g.style.gridTemplateColumns = `repeat(${b.nx}, auto)`;
+    for (let row = rows - 1; row >= 0; row--) for (let x = 0; x < b.nx; x++) {
+      const y = table ? 0 : row, z = table ? row : sl, i = (z * b.ny + y) * b.nx + x;
+      const c = document.createElement('div'); c.className = 'c';
+      const v = val(i);
+      if (forb.has(i)) { c.classList.add('forb'); c.textContent = '×'; }
+      else {
+        c.style.background = v === null ? '#F7F5F1' : heatColor(hi > lo ? (v - lo) / (hi - lo) : 0.5);
+        c.textContent = v === null ? '' : metric === 'shows' ? v : metric === 'q' ? v.toFixed(1) : Math.round(v * 100);
+        if (v !== null && hi > lo && (v - lo) / (hi - lo) > 0.6) c.style.color = '#fff';
+      }
+      if (cool.has(i)) c.classList.add('cool');
+      if (i === b.current) c.classList.add('cur');
+      c.title = `x${x + 1} y${y + 1} z${z + 1}：出現 ${b.shows[i]}，戳破 ${b.pops[i]}，K ${b.meanK[i].toFixed(2)}，Q ${b.qmax[i].toFixed(2)}`;
+      c.onclick = () => {
+        if (role !== 'controller') return;
+        if ($('hClick').value === 'next') { send('bubble.next', {cell: i}); return; }
+        localForbidden = localForbidden || [...b.forbidden];
+        const k = localForbidden.indexOf(i); if (k >= 0) localForbidden.splice(k, 1); else localForbidden.push(i);
+        cellsDirty = true; $('cellsNote').textContent = `尚未套用（禁止 ${localForbidden.length} 格）`; renderBubble.key = null; renderBubble(state);
+      };
+      g.appendChild(c);
+    }
+    box.appendChild(g); heat.appendChild(box);
+  }
+}
+$('hMetric').onchange = () => { renderBubble.key = null; if (state) renderBubble(state); };
+$('btnBubbleApply').onclick = () => send('bubble.settings', {bubble: readBubble()});
+$('btnCells').onclick = () => send('bubble.cells', {cells: localForbidden || (state ? state.bubble.forbidden : [])});
+$('btnBubbleResetQ').onclick = () => { if (confirm('清除這位受試者在此配置下學到的 Q-table？')) send('bubble.reset_q'); };
+
+// presets
+for (const t of PRESETS) { const b = document.createElement('button'); b.textContent = t; b.className = 'ctl'; b.onclick = () => send('instruction.show', {text: t, seconds: 8}); $('presets').appendChild(b); }
+
+// wiring
+['sId','sAge','sSex','sHand','sSide','sNotes'].forEach(id => $(id).addEventListener('input', () => { subjectDirty = true; $('subjectSaved').textContent = '尚未儲存'; }));
+$('btnPair').onclick = () => { const c = $('code').value.replace(/\D/g, ''); if (c.length !== 6) { $('pairMsg').textContent = '請輸入 6 位數配對碼'; return; } code = c; if (ws && ws.readyState === 1) send('pair', {code}); };
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnPair').click(); });
+$('btnTake').onclick = () => { if (code) send('pair', {code}); else showPair(); };
+$('btnSubject').onclick = () => {
+  const subject = {subjectId: $('sId').value.trim(), age: parseInt($('sAge').value || '0', 10), sex: $('sSex').value, handedness: $('sHand').value, affectedSide: $('sSide').value, notes: $('sNotes').value.trim()};
+  if (!subject.subjectId) return toast('請輸入受試者編號', true);
+  if (!subject.sex) return toast('請選擇性別', true);
+  if (!(subject.age > 0 && subject.age <= 120)) return toast('請輸入年齡', true);
+  send('subject.set', {subject});
+};
+$('btnViewHeadset').onclick = () => send('view.set', {source: 'headset'});
+$('btnViewVirtual').onclick = () => send('view.set', {source: 'virtual'});
+$('btnViewOff').onclick = () => send('view.set', {source: 'off'});
+$('btnGrab').onclick = () => { const g = readGrab(); if (!g.allowPinch && !g.allowGrip) return toast('至少要開啟一種抓取方式', true); send('interaction.update', {grab: g}); };
+$('btnCal').onclick = () => send('calibration.start', {mode: $('calMode').value});
+$('btnCalOk').onclick = () => send('calibration.confirm');
+$('btnCalCancel').onclick = () => send('calibration.cancel');
+document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { const [dx, dy, dz, yaw] = b.dataset.adj.split(',').map(Number); send('calibration.adjust', {dx, dy, dz, yaw}); });
+$('btnStart').onclick = () => send('task.start', {taskKind: $('taskKind').value});
+$('btnPause').onclick = () => send('task.pause');
+$('btnResume').onclick = () => send('task.resume');
+$('btnStop').onclick = () => { if (confirm('結束這次訓練？')) send('task.stop'); };
+$('btnPhys').onclick = () => send('physics.update', {physics: readSliders()});
+$('btnPhysReset').onclick = () => { setSliders(DEFAULT_PHYS); send('physics.update', {physics: DEFAULT_PHYS}); };
+$('btnSpawn').onclick = () => send('object.spawn', {kind: $('objKind').value, x: parseFloat($('objX').value) || 0, z: parseFloat($('objZ').value) || 0});
+$('btnReset').onclick = () => { if (confirm('清空所有物件並結束訓練？')) send('scene.reset'); };
+$('btnInst').onclick = () => { const t = $('instText').value.trim(); if (t) send('instruction.show', {text: t, seconds: 0}); };
+$('btnInstClear').onclick = () => send('instruction.clear');
+if (cloud) { $('btnSessions').disabled = true; $('btnSessions').nextElementSibling.textContent = '雲端連線時無法下載紀錄，請在同一 Wi-Fi 下開啟頭顯網址，或用 adb 匯出。'; }
+$('btnSessions').onclick = async () => {
+  try {
+    const r = await fetch('/sessions?k=' + encodeURIComponent(code)); if (!r.ok) throw new Error(r.status);
+    const files = await r.json(); const box = $('sessions'); box.innerHTML = files.length ? '' : '<span class="muted">尚無紀錄</span>';
+    for (const f of files) { const d = document.createElement('div'); d.innerHTML = `<span>${f}</span><a href="/sessions/${encodeURIComponent(f)}?k=${encodeURIComponent(code)}" download="${f}">下載</a>`; box.appendChild(d); }
+  } catch (e) { toast('無法取得紀錄（請確認已配對）', true); }
+};
+setInterval(() => { if (ws && ws.readyState === 1 && role !== 'unpaired') ws.send(JSON.stringify({type: 'ping', t: Date.now()})); }, 2000);
+setSliders(DEFAULT_PHYS);
+setGrab({allowPinch: true, allowGrip: true, assist: false, pinchThreshold: 0.7, gripThreshold: 0.6, releaseRatio: 0.6, grabRadius: 0.04});
+connect();
+</script>
+</body>
+</html>

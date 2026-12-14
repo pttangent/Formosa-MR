@@ -1,0 +1,16 @@
+# MR Control relay: lets the MR Control Web reach a headset that is not on the same Wi-Fi.
+# Deploy: scripts/relay-deploy.sh
+name = "formosa-mr-relay"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
