@@ -96,6 +96,24 @@ namespace Formosa.MR.Labs
                 placed[i]=guided[i]=false;
                 settled[i]=0;
             }
+            Expose("board","插孔板",new Vector2(.32f,.105f),()=>new Vector3(holes[1].x,0,holes[1].z),v=>
+            {
+                var d=new Vector3(v.x-holes[1].x,0,v.z-holes[1].z);
+                ShiftChildren(new Vector3(holes[1].x,0,holes[1].z),new Vector2(.17f,.06f),d,PegTransforms());
+                for(int k=0;k<Count;k++) holes[k]+=d;
+            });
+            for(int i=0;i<Count;i++)
+            {
+                int k=i;
+                Expose("peg","柱子 "+(k+1),new Vector2(PegD,PegD),()=>L(parts[k].rb.position),v=>Place(parts[k].rb,new Vector3(v.x,PegH*.5f+.002f,v.z)));
+            }
+        }
+
+        Transform[] PegTransforms()
+        {
+            var t=new Transform[parts.Count];
+            for(int i=0;i<t.Length;i++) t[i]=parts[i].t;
+            return t;
         }
 
         protected override void Next()

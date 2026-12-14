@@ -29,6 +29,14 @@ namespace Formosa.MR.Labs
             zone = new Vector3(0.21f * SideSign, 0.001f, 0.06f);
             zoneT = Part(PrimitiveType.Cube, zone, new Vector3(ZoneHalf * 2, 0.002f, ZoneHalf * 2), Palette.Teal, true).transform;
             Fx.Ring(zoneT, true);
+            Expose("zone", "綠色區域", Vector2.one * ZoneHalf * 2, () => zone, v => { zone = new Vector3(v.x, zone.y, v.z); zoneT.localPosition = zone; });
+            for (int i = 0; i < 2; i++)
+            {
+                int k = i;
+                Expose("cube", "方塊 " + (k + 1), Vector2.one * Size,
+                    () => k < blocks.Count && blocks[k] ? L(blocks[k].position) : new Vector3(float.NaN,0,float.NaN),
+                    v => { if (k < blocks.Count) Place(blocks[k], new Vector3(v.x, Size * .5f + .01f, v.z)); });
+            }
         }
 
         protected override void Next()

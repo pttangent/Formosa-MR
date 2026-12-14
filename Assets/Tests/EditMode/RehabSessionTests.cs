@@ -26,6 +26,7 @@ public class RehabSessionTests
         public string Kind = ""; public SubjectInfo Subj; public BubbleSettings Bubble; public int[] Forbidden; public int Next = -1; public bool QReset;
         public bool StartTask(string kind, out string error) { error = null; Kind = kind; TaskState = "running"; return true; }
         public int LabReps; public string LabSide, LabMode;
+        public int MovedItem; public bool MoveItem(int id, float x, float z) { MovedItem = id; return id == 1; }
         public void ConfigureLab(int reps, string side, string mode) { LabReps = reps; LabSide = side; LabMode = mode; }
         public Formosa.MR.Labs.EquipmentSettings Equipment;
         public void ConfigureEquipment(Formosa.MR.Labs.EquipmentSettings s) => Equipment = s;
@@ -127,23 +128,29 @@ public class RehabSessionTests
     }
 
     [Test]
-    public void TaskStart_RequiresSubjectAndCalibration()
+    public void TaskStart_NeedsOnlyCalibration_SubjectIsOptional()
     {
         Pair(1);
-        Cmd(1, "{\"type\":\"task.start\"}");
-        Assert.AreEqual("subject_required", LastAs<AckMessage>(1).error);
-        Cmd(1, Subject);
-        Assert.IsTrue(LastAs<AckMessage>(1).ok);
-        Assert.AreEqual("S001", session.Subject.subjectId);
-        Assert.AreEqual(63, session.Subject.age);
         Cmd(1, "{\"type\":\"task.start\"}");
         Assert.AreEqual("calibration_required", LastAs<AckMessage>(1).error);
         Cmd(1, "{\"type\":\"calibration.start\",\"mode\":\"one_hand\"}");
         Cmd(1, "{\"type\":\"calibration.confirm\"}");
         Cmd(1, "{\"type\":\"task.start\"}");
-        Assert.IsTrue(LastAs<AckMessage>(1).ok);
+        Assert.IsTrue(LastAs<AckMessage>(1).ok, "no subject needed");
         Assert.AreEqual("running", scene.TaskState);
-        CollectionAssert.IsSubsetOf(new[] { "begin:S001", "calibration", "task.start" }, log.Events);
+        Cmd(1, "{\"type\":\"task.stop\"}");
+        Cmd(1, Subject);
+        Assert.IsTrue(LastAs<AckMessage>(1).ok);
+        Assert.AreEqual("S001", session.Subject.subjectId);
+        Assert.AreEqual(63, session.Subject.age);
+        Cmd(1, "{\"type\":\"task.start\"}");
+        Assert.IsTrue(LastAs<AckMessage>(1).ok);
+        CollectionAssert.IsSubsetOf(new[] { "begin:S001", "task.start" }, log.Events);
+        Cmd(1, "{\"type\":\"item.move\",\"objectId\":1,\"x\":0.1,\"z\":0.05}");
+        Assert.IsTrue(LastAs<AckMessage>(1).ok);
+        Assert.AreEqual(1, scene.MovedItem);
+        Cmd(1, "{\"type\":\"item.move\",\"objectId\":9}");
+        Assert.AreEqual("no_such_object", LastAs<AckMessage>(1).error);
     }
 
     [Test]

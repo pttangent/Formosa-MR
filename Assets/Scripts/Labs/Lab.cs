@@ -23,6 +23,17 @@ namespace Formosa.MR.Labs
         public string mode = "";                               // level-specific variant
         public EquipmentSettings equipment = new EquipmentSettings();   // equipment sandbox difficulty
         public int seed = Environment.TickCount;
+        public Func<int, bool> handBusy = i => false;           // that hand already holds a free object
+    }
+
+    /// <summary>A piece of a level the therapist can see on the map and drag (table-local x/z, footprint in m).</summary>
+    public sealed class LabItem
+    {
+        public int id;
+        public string kind, label;
+        public Vector2 size;
+        public Func<Vector3> get;
+        public Action<Vector3> set;
     }
 
     /// <summary>
@@ -44,6 +55,8 @@ namespace Formosa.MR.Labs
         public event Action<Lab> Finished;
 
         protected LabContext ctx;
+        readonly List<LabItem> items = new List<LabItem>();
+        public IReadOnlyList<LabItem> Items => items;
         protected Transform root;
         protected System.Random rng;
 
@@ -55,6 +68,7 @@ namespace Formosa.MR.Labs
             root = new GameObject(Kind + "Lab").transform;
             root.SetParent(c.table, false);
             State = "running";
+            items.Clear();
             Build();
             Next();
         }
@@ -112,6 +126,44 @@ namespace Formosa.MR.Labs
             if (!ctx.postureOk()) { Misses++; return; }
             Successes++;
             Scored?.Invoke(this,Step,at);
+        }
+
+        // ------------------------------------------------------------ therapist placement
+
+        /// <summary>Show a piece on the therapist's map. get/set work in table-local metres.</summary>
+        protected void Expose(string kind, string label, Vector2 size, Func<Vector3> get, Action<Vector3> set)
+            => items.Add(new LabItem { id = items.Count + 1, kind = kind, label = label, size = size, get = get, set = set });
+
+        /// <summary>Move a piece to table-local x/z (kept on the table, height unchanged).</summary>
+        public virtual bool MoveItem(int id, float x, float z)
+        {
+            var item = items.Find(i => i.id == id);
+            if (item == null || State == "idle" || !root) return false;
+            float hx = Mathf.Max(0, ctx.tableSize.x * .5f - item.size.x * .5f), hz = Mathf.Max(0, ctx.tableSize.y * .5f - item.size.y * .5f);
+            var at = item.get();
+            item.set(new Vector3(Mathf.Clamp(x, -hx, hx), at.y, Mathf.Clamp(z, -hz, hz)));
+            return true;
+        }
+
+        /// <summary>Moves the level's own children whose position lies in a table-local rectangle.</summary>
+        protected void ShiftChildren(Vector3 centre, Vector2 half, Vector3 delta, params Transform[] skip)
+        {
+            if (!root) return;
+            foreach (Transform c in root)
+            {
+                if (Array.IndexOf(skip, c) >= 0) continue;
+                var p = c.localPosition;
+                if (Mathf.Abs(p.x - centre.x) <= half.x && Mathf.Abs(p.z - centre.z) <= half.y) c.localPosition = p + delta;
+            }
+        }
+
+        /// <summary>Teleports a loose body (table-local position), dropping its motion.</summary>
+        protected void Place(Rigidbody rb, Vector3 local)
+        {
+            if (!rb) return;
+            var w = W(local);
+            rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero;
+            rb.position = w; rb.transform.position = w;
         }
 
         // ------------------------------------------------------------ helpers

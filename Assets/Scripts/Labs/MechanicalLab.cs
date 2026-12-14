@@ -70,6 +70,9 @@ namespace Formosa.MR.Labs
             handleR = handle.GetComponent<Renderer>();
             Fx.Shadow(handle, 0.05f);
             PlaceLever();
+            Expose("button", "按鈕", new Vector2(.11f, .11f), () => buttonAt, v => { var d = v - buttonAt; d.y = 0; ShiftChildren(buttonAt, new Vector2(.06f, .06f), d, knob, handle, stalk); buttonAt += d; });
+            Expose("knob", "旋鈕", new Vector2(.12f, .12f), () => knobAt, v => { var d = v - knobAt; d.y = 0; ShiftChildren(knobAt, new Vector2(.065f, .065f), d, handle, stalk); knobAt += d; });
+            Expose("lever", "拉桿", new Vector2(.05f, LeverFar - LeverNear + .05f), () => leverAt, v => { var d = v - leverAt; d.y = 0; ShiftChildren(leverAt + new Vector3(0, 0, (LeverFar + LeverNear) * .5f), new Vector2(.035f, (LeverFar - LeverNear) * .5f + .03f), d, knob, handle, stalk, cap, mark); leverAt += d; PlaceLever(); });
         }
 
         protected override void Next()

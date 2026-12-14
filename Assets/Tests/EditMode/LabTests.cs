@@ -210,4 +210,72 @@ public class LabTests
         hands.Set(Side.Right, new HandSample { indexTip = high, palm = high + Vector3.up * 0.02f, pinchPoint = high, rotation = Quaternion.identity });
         for (int i = 0; i < 100; i++) Assert.AreEqual(0, r2.Step(hands, table, new Vector2(0.9f, 0.6f), 0.02f));
     }
+
+    // Every level reports its pieces, and each can be dragged to a new table spot that the level then uses.
+    [TestCase("physics")]
+    [TestCase("mechanical")]
+    [TestCase("assembly")]
+    [TestCase("tabletop")]
+    public void LevelPiecesAreListedAndMovable(string kind)
+    {
+        var lab = LabCatalog.Create(kind);
+        lab.Begin(new LabContext { table = table, hands = hands, seed = 7, tableSize = new Vector2(.9f, .6f) }, 3);
+        try
+        {
+            Assert.Greater(lab.Items.Count, 0);
+            foreach (var item in lab.Items)
+            {
+                var at = item.get();
+                if (float.IsNaN(at.x)) continue;
+                Assert.IsTrue(lab.MoveItem(item.id, .1f, .05f), item.label);
+                var now = item.get();
+                Assert.AreEqual(.1f, now.x, .002f, item.label);
+                Assert.AreEqual(.05f, now.z, .002f, item.label);
+                Assert.AreEqual(at.y, now.y, .02f, item.label + " keeps its height");
+                Assert.IsTrue(lab.MoveItem(item.id, 5, 5));
+                Assert.LessOrEqual(item.get().x, .45f, "kept on the table");
+            }
+            Assert.IsFalse(lab.MoveItem(99, 0, 0));
+        }
+        finally { lab.End(); }
+        Assert.IsFalse(lab.MoveItem(1, 0, 0), "nothing to move once the level ended");
+    }
+
+    [Test]
+    public void MovedButtonStillCountsPresses()
+    {
+        var lab = new MechanicalLab();
+        lab.Begin(new LabContext { table = table, hands = hands, mode = "button", seed = 7 }, 2);
+        try
+        {
+            var button = System.Linq.Enumerable.First(lab.Items, i => i.kind == "button");
+            lab.MoveItem(button.id, .2f, .12f);
+            Assert.Less(Vector3.Distance(new Vector3(.2f, 0, .12f), lab.ButtonAt), .001f);
+            for (int k = 0; k < 2; k++)
+            {
+                for (float y = .08f; y > .01f; y -= .004f) { Hand(lab.ButtonAt + Vector3.up * y); lab.Tick(.02f); }
+                for (float y = .01f; y < .08f; y += .006f) { Hand(lab.ButtonAt + Vector3.up * y); lab.Tick(.02f); }
+            }
+            Assert.GreaterOrEqual(lab.Successes, 1);
+        }
+        finally { lab.End(); }
+    }
+
+    [Test]
+    public void FreeButtonClicksOnceAtTheBottomAndRearms()
+    {
+        var go = new GameObject("button");
+        go.transform.SetParent(table, false);
+        var b = PushButton.Build(go, hands);
+        void Tip(float y) { Hand(new Vector3(0, y, 0)); b.Step(.02f); }
+        Tip(.06f);
+        for (float y = .04f; y > .005f; y -= .002f) Tip(y);
+        Assert.AreEqual(1, b.Presses);
+        Tip(.016f); Tip(.016f);
+        Assert.AreEqual(1, b.Presses, "no repeat while held");
+        hands.Lose(Side.Right);
+        for (int i = 0; i < 40; i++) b.Step(.02f);
+        for (float y = .04f; y > .005f; y -= .002f) Tip(y);
+        Assert.AreEqual(2, b.Presses);
+    }
 }

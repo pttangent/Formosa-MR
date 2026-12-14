@@ -40,16 +40,22 @@ public class HandGrabberTests
         Assert.IsFalse(rb.useGravity, "held objects float with the hand");
 
         // hand moves 10 cm up: the body is driven toward it by velocity, not teleported
-        hands.Set(Side.Right, Hand(cube.transform.position + new Vector3(0.03f, 0.1f, 0), 0.6f, 0));
+        hands.Set(Side.Right, Hand(cube.transform.position + new Vector3(0.03f, 0.1f, 0), 0.65f, 0));
         grabber.Step(hands, p, 0.1f);
         Assert.Greater(rb.linearVelocity.y, 0.5f);
-        Assert.AreSame(rb, grabber.Held, "0.6 is above the release level 0.7 x 0.6");
+        Assert.AreSame(rb, grabber.Held, "0.65 is above the release level 0.7 x 0.9");
+        hands.Set(Side.Right, Hand(cube.transform.position, 0.6f, 0));
+        grabber.Step(hands, p, 0.02f);
+        Assert.IsNull(grabber.Held, "a loosened pinch lets go at once");
+        hands.Set(Side.Right, Hand(cube.transform.position + new Vector3(0.03f, 0, 0), 0.9f, 0));
+        grabber.Step(hands, p, 0.02f);
+        Assert.AreSame(rb, grabber.Held);
 
         hands.Set(Side.Right, Hand(cube.transform.position, 0.3f, 0));
         grabber.Step(hands, p, 0.02f);
         Assert.IsNull(grabber.Held);
         Assert.IsTrue(rb.useGravity);
-        Assert.AreEqual(1, grabber.Grabs);
+        Assert.AreEqual(2, grabber.Grabs);
     }
 
     [Test]

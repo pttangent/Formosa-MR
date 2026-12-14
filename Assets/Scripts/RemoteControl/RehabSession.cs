@@ -137,6 +137,9 @@ namespace Formosa.MR.RemoteControl
                 case "object.move":
                     if (!scene.MoveObject(cmd.objectId, Mathf.Clamp(cmd.x, -1f, 1f), Mathf.Clamp(cmd.z, -0.8f, 0.8f))) error = "no_such_object";
                     break;
+                case "item.move":
+                    if (!scene.MoveItem(cmd.objectId, Mathf.Clamp(cmd.x, -1f, 1f), Mathf.Clamp(cmd.z, -0.8f, 0.8f))) error = "no_such_object";
+                    break;
                 case "object.highlight":
                     if (!scene.Highlight(cmd.target ?? "", cmd.objectId, Mathf.Clamp(cmd.seconds <= 0 ? 6 : cmd.seconds, 1, 60))) error = "nothing_to_highlight";
                     break;
@@ -176,7 +179,6 @@ namespace Formosa.MR.RemoteControl
                     break;
                 case "instruction.clear": scene.ClearInstruction(); break;
                 case "task.start":
-                    if (!Subject.IsComplete) { error = "subject_required"; break; }
                     if (!scene.IsCalibrated) { error = "calibration_required"; break; }
                     if (scene.TaskState != "idle") { error = "task_active"; break; }
                     var kind = string.IsNullOrEmpty(cmd.taskKind) ? "touch" : cmd.taskKind;

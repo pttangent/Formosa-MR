@@ -16,7 +16,8 @@ header h1 small{display:block;font-size:11px;font-weight:800;color:var(--accent)
 .pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--ink);white-space:nowrap}
 .pill.ok{background:#E1F1DF;color:#28643B}.pill.bad{background:#FFE2DD;color:#BA1A1A}.pill.warn{background:#FFF0D6;color:#954900}
 main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:1fr}
-@media(min-width:900px){main{grid-template-columns:1.25fr 1fr}.span2{grid-column:1/-1}}
+@media(min-width:900px){main{grid-template-columns:1.35fr 1fr;align-items:start}.span2{grid-column:1/-1}}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
 section{background:var(--card);border-radius:24px;padding:18px;box-shadow:0 4px 0 0 var(--card-drop)}
 section h2{font-size:19px;margin:0 0 12px;color:var(--ink);font-weight:900}
 section h2::before{content:attr(data-kicker);display:block;font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.12em}
@@ -41,14 +42,30 @@ button:disabled{background:#EDE3DA;color:#B3A89F;box-shadow:none;cursor:not-allo
 .preview img{width:100%;height:100%;object-fit:contain}
 .slider{display:grid;grid-template-columns:7em 1fr 4em;gap:8px;align-items:center;font-size:14px}
 .slider output{text-align:right;font-variant-numeric:tabular-nums}
-.pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px}
-.pad button{padding:0}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;align-items:center}
+.pad button{padding:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:18px}
+.pad button small{font-size:11px;font-weight:800;margin-top:3px}
+.pad2{grid-template-columns:repeat(2,64px)}
+.padmid{font-size:11px;color:var(--muted);text-align:center}
+.adjgrid{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.calmodes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:520px){.calmodes{grid-template-columns:repeat(2,1fr)}}
+.calmodes button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;min-height:84px;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 4px 0 0 var(--card-drop)}
+.calmodes button i{font-style:normal;font-size:20px;line-height:1.2}
+.calmodes button b{font-size:14px}.calmodes button span{font-size:11px;color:var(--muted);font-weight:600}
+.calmodes button.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}.calmodes button.on span{color:#fff}
+.calrun{display:flex;gap:12px;align-items:center}
+.calstage{margin:0 0 6px;font-size:14px;font-weight:800}.calstage.ok{color:var(--ok)}
+.caladj{margin-top:12px;background:var(--inner);border-radius:18px;padding:12px}
+button.link{background:none;box-shadow:none;color:var(--action);text-decoration:underline;min-height:36px;padding:0;margin-top:8px}
 .progress{height:10px;background:var(--chip);border-radius:99px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--grad);width:0}
 #pair{max-width:420px;margin:12vh auto;text-align:center}
 #pair input{font-size:32px;letter-spacing:.4em;text-align:center;width:100%}
-.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
-.level{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:96px;padding:12px 14px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 4px 0 0 var(--card-drop)}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.level{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:118px;padding:12px 14px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 4px 0 0 var(--card-drop)}
+.level svg.ico{width:40px;height:40px;margin-bottom:6px;flex:none}
+.level.on svg.ico *{stroke:#fff}
 .level i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
 .level b{font-size:16px;font-weight:900}.level span{font-size:12px;font-weight:600;color:var(--muted)}
 .level.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}.level.on i,.level.on span{color:#fff}
@@ -61,6 +78,22 @@ button:disabled{background:#EDE3DA;color:#B3A89F;box-shadow:none;cursor:not-allo
 .gear .chips button.on{background:#FD8D33;color:#fff}
 .gear .slider{margin:4px 0}
 .small{font-size:12px;margin:8px 0 0}
+.maptools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.palette{display:flex;gap:6px;flex-wrap:wrap}
+.palette button{display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;cursor:grab;touch-action:none}
+.palette button svg{width:22px;height:22px}
+.palette button.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}
+.legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend2 span{display:flex;align-items:center;gap:4px}.legend2 svg{width:18px;height:18px}
+#ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-50%);background:#fff;border-radius:999px;padding:6px 12px;font-weight:900;box-shadow:0 6px 18px #0003}
+dialog#more{border:0;padding:0;margin:0 0 0 auto;height:100%;max-height:100%;width:min(560px,100vw);background:var(--bg);color:var(--ink);box-shadow:-8px 0 30px #0002}
+dialog#more::backdrop{background:#47474755}
+.morehead{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--bg);border-bottom:1px solid var(--line);z-index:1}
+.morehead b{font-size:18px;font-weight:900}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px}
+.tabs button{min-height:38px;padding:0 14px;font-size:14px}
+.tabs button.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}
+.tab{padding:4px 16px 24px}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:12px 20px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1}#toast.bad{background:var(--bad)}
 .hidden{display:none!important}
@@ -96,6 +129,8 @@ a{color:var(--accent)}
   <span id="pFps" class="pill">FPS —</span>
   <span id="pBat" class="pill">電量 —</span>
   <span id="pRtt" class="pill">延遲 —</span>
+  <span id="pSubject" class="pill">未填受試者</span>
+  <button id="btnMore" style="min-height:36px;padding:0 14px">詳細設定</button>
 </header>
 
 <div id="pair" class="hidden">
@@ -115,63 +150,16 @@ a{color:var(--accent)}
     <button id="btnTake" style="margin-left:8px">重新取得控制權</button>
   </section>
 
-  <section>
-    <h2 data-kicker="SUBJECT">受試者資料</h2>
-    <div class="grid2">
-      <label>受試者編號 *<input id="sId" maxlength="40" placeholder="例如 S001"></label>
-      <label>年齡 *<input id="sAge" type="number" min="1" max="120" inputmode="numeric"></label>
-      <label>性別 *<select id="sSex"><option value="">請選擇</option><option value="male">男</option><option value="female">女</option><option value="other">其他</option><option value="undisclosed">不透露</option></select></label>
-      <label>慣用手<select id="sHand"><option value="">—</option><option value="right">右手</option><option value="left">左手</option><option value="ambi">雙手</option></select></label>
-      <label>患側<select id="sSide"><option value="">—</option><option value="left">左側</option><option value="right">右側</option><option value="both">雙側</option><option value="none">無</option></select></label>
-      <label>備註<input id="sNotes" maxlength="200"></label>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="primary ctl" id="btnSubject">儲存受試者資料</button><span id="subjectSaved" class="muted"></span></div>
-  </section>
-
-  <section>
-    <h2 data-kicker="VIEW">頭顯畫面</h2>
-    <div class="preview" id="preview"><span>畫面關閉</span></div>
-    <div class="row" style="margin-top:8px">
-      <button class="primary ctl" id="btnViewHeadset">患者實際畫面</button>
-      <button class="ctl" id="btnViewVirtual">僅虛擬物件</button>
-      <button class="ctl" id="btnViewOff">關閉</button>
-    </div>
-    <p id="viewNote" class="muted">「患者實際畫面」含透視背景；第一次開啟時，需有人在頭顯中按「開始」允許分享。</p>
-  </section>
-
-  <section>
-    <h2 data-kicker="CALIBRATION">桌面校準</h2>
-    <div class="row">
-      <select id="calMode" style="flex:1"><option value="auto">自動偵測桌面</option><option value="both_hands">雙手平放</option><option value="one_hand">單手平放（患側無法張開時）</option><option value="manual">治療師手動放置</option></select>
-      <button class="primary ctl" id="btnCal">開始校準</button>
-    </div>
-    <p id="calStage" class="muted">尚未校準</p>
-    <div class="progress"><i id="calBar"></i></div>
-    <div class="row" style="margin-top:10px;align-items:flex-start;gap:16px">
-      <div class="pad">
-        <span></span><button class="ctl" data-adj="0,0,0.01,0">遠</button><span></span>
-        <button class="ctl" data-adj="-0.01,0,0,0">左</button><button class="ctl" data-adj="0,0.005,0,0">高</button><button class="ctl" data-adj="0.01,0,0,0">右</button>
-        <button class="ctl" data-adj="0,0,0,-2">↺</button><button class="ctl" data-adj="0,0,-0.01,0">近</button><button class="ctl" data-adj="0,0,0,2">↻</button>
-        <span></span><button class="ctl" data-adj="0,-0.005,0,0">低</button><span></span>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <button class="primary ctl" id="btnCalOk">確認校準</button>
-        <button class="ctl" id="btnCalCancel">取消</button>
-        <span class="muted">每次 1 cm／高度 5 mm／旋轉 2°</span>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2 data-kicker="TRAINING">訓練</h2>
+  <section id="trainSec">
+    <h2 data-kicker="TRAINING">選擇關卡</h2>
     <div class="levels" id="levels">
-      <button class="level" data-kind="physics"><i>HAND PHYSICS LAB</i><b>推動與搬運</b><span>手掌推、抓起方塊放進綠區</span></button>
-      <button class="level" data-kind="mechanical"><i>MECHANICAL LAB</i><b>按鈕・旋鈕・拉桿</b><span>手指下壓、前臂旋轉、拉向自己</span></button>
-      <button class="level" data-kind="assembly"><i>ASSEMBLY LAB</i><b>捏取與組裝</b><span>捏起小柱子放進同色洞</span></button>
-      <button class="level" data-kind="equipment"><i>EQUIPMENT LAB</i><b>復健器材庫</b><span>自由操作，次數僅供記錄，請手動結束</span></button>
-      <button class="level" data-kind="tabletop"><i>TABLETOP LAB</i><b>桌面接觸與滑動</b><span>碰觸圓點、壓著桌面推圓盤</span></button>
-      <button class="level" data-kind="bubbles"><i>ADAPTIVE BUBBLE LAB</i><b>自適應泡泡</b><span>依動作品質調整位置</span></button>
-      <button class="level" data-kind="touch"><i>TABLETOP · 擺放</i><b>碰觸目標</b><span>治療師擺放的點，含軀幹監測</span></button>
+      <button class="level" data-kind="physics"><b>推動與搬運</b><span>手掌推、抓起方塊放進綠區</span></button>
+      <button class="level" data-kind="mechanical"><b>按鈕・旋鈕・拉桿</b><span>手指下壓、前臂旋轉、拉向自己</span></button>
+      <button class="level" data-kind="assembly"><b>捏取與組裝</b><span>捏起柱子插進同色孔</span></button>
+      <button class="level" data-kind="equipment"><b>復健器材庫</b><span>七種器材，可調難度</span></button>
+      <button class="level" data-kind="tabletop"><b>桌面接觸與滑動</b><span>碰觸圓點、推圓盤進綠圈</span></button>
+      <button class="level" data-kind="bubbles"><b>自適應泡泡</b><span>依動作品質調整位置</span></button>
+      <button class="level" data-kind="touch"><b>碰觸目標</b><span>在下方地圖擺放目標點</span></button>
     </div>
     <select id="taskKind" class="hidden"><option value="physics"></option><option value="mechanical"></option><option value="assembly"></option><option value="equipment"></option><option value="tabletop"></option><option value="bubbles"></option><option value="touch"></option></select>
     <div class="grid3" id="labOpts">
@@ -202,62 +190,81 @@ a{color:var(--accent)}
     </div>
   </section>
 
+  <div class="side">
+    <section>
+      <h2 data-kicker="VIEW">頭顯畫面</h2>
+      <div class="preview" id="preview"><span>畫面關閉</span></div>
+      <div class="row" style="margin-top:8px">
+        <button class="primary ctl" id="btnViewHeadset">患者實際畫面</button>
+        <button class="ctl" id="btnViewVirtual">僅虛擬物件</button>
+        <button class="ctl" id="btnViewOff">關閉</button>
+      </div>
+      <p id="viewNote" class="muted">「患者實際畫面」含透視背景；第一次開啟時，需有人在頭顯中按「開始」允許分享。</p>
+    </section>
+
+    <section id="calSec">
+      <h2 data-kicker="CALIBRATION">桌面校準</h2>
+      <select id="calMode" class="hidden"><option value="auto">自動偵測桌面</option><option value="both_hands">雙手平放</option><option value="one_hand">單手平放</option><option value="manual">治療師手動放置</option></select>
+      <div class="calmodes" id="calModes">
+        <button data-cal="auto"><i>⌖</i><b>自動偵測</b><span>看向桌面</span></button>
+        <button data-cal="both_hands"><i>✋✋</i><b>雙手平放</b><span>兩秒不動</span></button>
+        <button data-cal="one_hand"><i>✋</i><b>單手平放</b><span>患側張不開時</span></button>
+        <button data-cal="manual"><i>✥</i><b>手動放置</b><span>用下方按鈕移動</span></button>
+      </div>
+      <div class="calrun">
+        <button class="primary ctl" id="btnCal">開始校準</button>
+        <div style="flex:1;min-width:0"><p id="calStage" class="calstage">尚未校準</p><div class="progress"><i id="calBar"></i></div></div>
+      </div>
+      <div id="calAdjust" class="caladj hidden">
+        <p class="muted" style="margin:0 0 6px">微調虛擬桌面，讓它貼齊真實桌面（每按一次 1 cm／高度 5 mm／旋轉 2°）</p>
+        <div class="adjgrid">
+          <div class="pad">
+            <span></span><button class="ctl" data-adj="0,0,0.01,0" title="桌面往遠處移">↑<small>往遠</small></button><span></span>
+            <button class="ctl" data-adj="-0.01,0,0,0" title="桌面往左移">←<small>左移</small></button><span class="padmid">位置</span><button class="ctl" data-adj="0.01,0,0,0" title="桌面往右移">→<small>右移</small></button>
+            <span></span><button class="ctl" data-adj="0,0,-0.01,0" title="桌面往患者移">↓<small>往近</small></button><span></span>
+          </div>
+          <div class="pad pad2">
+            <button class="ctl" data-adj="0,0.005,0,0" title="桌面升高">▲<small>升高</small></button>
+            <button class="ctl" data-adj="0,-0.005,0,0" title="桌面降低">▼<small>降低</small></button>
+            <button class="ctl" data-adj="0,0,0,-2" title="逆時針轉">↺<small>逆轉</small></button>
+            <button class="ctl" data-adj="0,0,0,2" title="順時針轉">↻<small>順轉</small></button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="primary ctl" id="btnCalOk">確認校準</button><button class="ctl" id="btnCalCancel">取消</button></div>
+      </div>
+      <button class="ctl link hidden" id="btnCalTune">微調桌面位置</button>
+    </section>
+  </div>
+
   <section class="span2" id="placeSec">
-    <h2 data-kicker="PLACEMENT">擺放與協助</h2>
-    <p class="muted" style="margin-top:-4px">俯視桌面（下方是患者）。拖曳物件或目標即可在頭顯中移動；虛線圈為患者伸手範圍的 50%／80%／100%。</p>
-    <div class="mapmodes" id="mapModes">
-      <button data-mode="move" class="on">移動</button>
-      <button data-mode="target">＋目標</button>
-      <button data-mode="object">＋物件</button>
-      <button data-mode="cue">提示（點選後頭顯出現光圈）</button>
-      <button data-mode="delete">刪除</button>
-      <select id="mapKind"><option value="cube">積木</option><option value="sphere">球</option><option value="cylinder">圓柱</option></select>
+    <h2 data-kicker="SPACE">空間擺放</h2>
+    <p class="muted" style="margin-top:-4px">俯視桌面，下方是患者。把物件從工具列拖到桌面上，就會出現在患者空間；拖動任何物件或關卡器材，頭顯中會即時移動。</p>
+    <div class="maptools">
+      <div class="palette" id="palette">
+        <button class="ctl" data-add="cube"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="#EE8C3D"/></svg>方塊</button>
+        <button class="ctl" data-add="sphere"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#4A8FD9"/></svg>圓球</button>
+        <button class="ctl" data-add="cylinder"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#8CC24A"/><circle cx="12" cy="12" r="4" fill="#B9DA8C"/></svg>圓柱</button>
+        <button class="ctl" data-add="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#E8D6C2"/><circle cx="12" cy="12" r="5.5" fill="#FD8D33"/></svg>按鈕</button>
+        <button class="ctl" data-add="target"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#FFF4C7" stroke="#B5651D" stroke-width="2"/><text x="12" y="16" font-size="10" text-anchor="middle" fill="#1E2A2F">1</text></svg>目標點</button>
+      </div>
+      <div class="mapmodes" id="mapModes">
+        <button data-mode="move" class="on">移動</button>
+        <button data-mode="cue">提示光圈</button>
+        <button data-mode="delete">刪除</button>
+      </div>
     </div>
     <svg id="map" viewBox="0 0 1 1" style="margin-top:8px"></svg>
-    <p id="mapInfo" class="muted">—</p>
-    <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-      <div>
-        <b style="font-size:14px">快速擺放（分級）</b>
-        <div class="row" style="margin-top:6px">
-          <select id="gSide"><option value="affected">患側</option><option value="midline">中線前方</option><option value="unaffected">健側</option><option value="cross">跨中線（伸向健側）</option><option value="all">扇形全部方向</option></select>
-          <label style="flex-direction:row;align-items:center;gap:4px">距離 <input id="gPct" type="number" min="30" max="130" step="5" value="80" style="width:70px">% </label>
-          <label style="flex-direction:row;align-items:center;gap:4px">數量 <input id="gCount" type="number" min="1" max="10" value="4" style="width:60px"></label>
-        </div>
-        <div class="row" style="margin-top:6px">
-          <button class="primary ctl" id="btnGenTargets">設為目標</button>
-          <button class="ctl" id="btnGenObjects">擺放物件</button>
-          <select id="tOrder"><option value="sequence">目標依序出現</option><option value="random">目標隨機出現</option></select>
-          <button class="ctl" id="btnClearTargets">清除目標（改回隨機位置）</button>
-        </div>
-        <p class="muted">超過 100% 需要前傾軀幹才碰得到，適合配合軀幹監測使用。</p>
-      </div>
-      <div>
-        <b style="font-size:14px">伸手範圍量測</b>
-        <div class="row" style="margin-top:6px">
-          <select id="rHand"><option value="right">右手</option><option value="left">左手</option></select>
-          <button class="primary ctl" id="btnReach">開始量測（8 秒）</button>
-        </div>
-        <div class="progress" style="margin-top:8px"><i id="reachBar"></i></div>
-        <p id="reachInfo" class="muted">尚未量測：使用預設 50 cm。患者坐正，用該手往前、左、右盡量伸遠。</p>
-      </div>
-      <div>
-        <b style="font-size:14px">軀幹代償監測</b>
-        <div style="margin-top:6px" class="muted">前傾 <span id="tkF">—</span>　側傾 <span id="tkL">—</span>　代償次數 <span id="tkE">0</span></div>
-        <div class="trunkbar" id="tkBar" style="margin-top:6px"><i></i></div>
-        <div class="slider" style="margin-top:6px"><span>容許位移</span><input type="range" id="tkTh" min="0.02" max="0.2" step="0.01"><output id="tkThO"></output></div>
-        <div class="row">
-          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tkCue" style="min-height:auto"> 提醒患者坐正</label>
-          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tkStrict" style="min-height:auto"> 代償時不計分</label>
-        </div>
-        <div class="row" style="margin-top:6px"><button class="primary ctl" id="btnTrunk">套用</button><button class="ctl" id="btnBaseline">以現在姿勢為基準</button></div>
-      </div>
-      <div>
-        <b style="font-size:14px">擺放範本</b>
-        <div class="row" style="margin-top:6px"><input id="layoutName" maxlength="30" placeholder="例如：右側遠距 80%" style="flex:1"><button class="primary ctl" id="btnLayoutSave">儲存目前擺放</button></div>
-        <div class="objlist" id="layoutList"></div>
-        <p class="muted">範本以桌面座標儲存在頭顯中，重新校準或換桌子後仍可沿用。</p>
-      </div>
+    <div class="legend2">
+      <span><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="#EE8C3D"/></svg>方塊</span>
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#4A8FD9"/></svg>圓球</span>
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#8CC24A"/></svg>圓柱</span>
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#E8D6C2"/><circle cx="12" cy="12" r="5" fill="#FD8D33"/></svg>按鈕</span>
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#FFF4C7" stroke="#B5651D" stroke-width="2"/></svg>目標點</span>
+      <span><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="#FD8D3322" stroke="#FD8D33" stroke-dasharray="3 2"/></svg>關卡器材（可拖動）</span>
+      <span><svg viewBox="0 0 24 24"><path d="M3 18 A10 10 0 0 1 21 18" fill="none" stroke="#FEAA66" stroke-dasharray="3 2" stroke-width="2"/></svg>伸手範圍 50／80／100%</span>
     </div>
+    <p id="mapInfo" class="muted">—</p>
+    <div class="objlist" id="itemList"></div>
   </section>
 
   <section class="span2" id="bubbleSec">
@@ -303,17 +310,71 @@ a{color:var(--accent)}
     <div class="heat" id="heat"></div>
     <div class="legend"><span>低</span><i></i><span>高</span>　<span>斜線＝禁止　橘框＝暫停中（連續失敗）　黑框＝目前泡泡</span></div>
   </section>
+</main>
 
-  <section>
-    <h2 data-kicker="PHYSICS">物理參數</h2>
-    <div id="sliders"></div>
+<dialog id="more">
+  <div class="morehead"><b>詳細設定</b><button id="btnMoreClose" aria-label="關閉">✕</button></div>
+  <nav class="tabs" id="moreTabs">
+    <button data-tab="tSubject" class="on">受試者</button><button data-tab="tPlace">擺放工具</button><button data-tab="tTrunk">軀幹與伸手</button>
+    <button data-tab="tPhys">物理</button><button data-tab="tGrab">抓取</button><button data-tab="tPrompt">患者提示</button><button data-tab="tExport">紀錄</button>
+  </nav>
+  <div class="tab" id="tSubject"><p class="muted" style="margin-top:0">選填。填寫後紀錄會以受試者編號存檔，不填也可以直接開始訓練。</p><div class="grid2">
+      <label>受試者編號 *<input id="sId" maxlength="40" placeholder="例如 S001"></label>
+      <label>年齡 *<input id="sAge" type="number" min="1" max="120" inputmode="numeric"></label>
+      <label>性別 *<select id="sSex"><option value="">請選擇</option><option value="male">男</option><option value="female">女</option><option value="other">其他</option><option value="undisclosed">不透露</option></select></label>
+      <label>慣用手<select id="sHand"><option value="">—</option><option value="right">右手</option><option value="left">左手</option><option value="ambi">雙手</option></select></label>
+      <label>患側<select id="sSide"><option value="">—</option><option value="left">左側</option><option value="right">右側</option><option value="both">雙側</option><option value="none">無</option></select></label>
+      <label>備註<input id="sNotes" maxlength="200"></label>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="primary ctl" id="btnSubject">儲存受試者資料</button><span id="subjectSaved" class="muted"></span></div></div>
+  <div class="tab hidden" id="tPlace">
+    <div><b style="font-size:14px">快速擺放（分級）</b>
+        <div class="row" style="margin-top:6px">
+          <select id="gSide"><option value="affected">患側</option><option value="midline">中線前方</option><option value="unaffected">健側</option><option value="cross">跨中線（伸向健側）</option><option value="all">扇形全部方向</option></select>
+          <label style="flex-direction:row;align-items:center;gap:4px">距離 <input id="gPct" type="number" min="30" max="130" step="5" value="80" style="width:70px">% </label>
+          <label style="flex-direction:row;align-items:center;gap:4px">數量 <input id="gCount" type="number" min="1" max="10" value="4" style="width:60px"></label>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="primary ctl" id="btnGenTargets">設為目標</button>
+          <button class="ctl" id="btnGenObjects">擺放物件</button>
+          <select id="mapKind"><option value="cube">方塊</option><option value="sphere">圓球</option><option value="cylinder">圓柱</option><option value="button">按鈕</option></select>
+          <select id="tOrder"><option value="sequence">目標依序出現</option><option value="random">目標隨機出現</option></select>
+          <button class="ctl" id="btnClearTargets">清除目標（改回隨機位置）</button>
+        </div>
+        <p class="muted">超過 100% 需要前傾軀幹才碰得到，適合配合軀幹監測使用。</p></div>
+    <div style="margin-top:14px"><b style="font-size:14px">擺放範本</b>
+        <div class="row" style="margin-top:6px"><input id="layoutName" maxlength="30" placeholder="例如：右側遠距 80%" style="flex:1"><button class="primary ctl" id="btnLayoutSave">儲存目前擺放</button></div>
+        <div class="objlist" id="layoutList"></div>
+        <p class="muted">範本以桌面座標儲存在頭顯中，重新校準或換桌子後仍可沿用。</p></div>
+    <div style="margin-top:14px"><b style="font-size:14px">桌面物件（座標）</b><div class="row">
+      <select id="objKind"><option value="cube">方塊</option><option value="sphere">圓球</option><option value="cylinder">圓柱</option><option value="button">按鈕</option></select>
+      <label style="flex-direction:row;align-items:center">左右<input id="objX" type="number" step="0.05" value="0" style="width:80px"></label>
+      <label style="flex-direction:row;align-items:center">前後<input id="objZ" type="number" step="0.05" value="0" style="width:80px"></label>
+      <button class="primary ctl" id="btnSpawn">新增</button>
+      <button class="ctl" id="btnReset">清空場景</button>
+    </div>
+    <p class="muted">座標為桌面中心起算（公尺），右／遠為正。</p>
+    <div class="objlist" id="objList"></div><p class="muted">座標為桌面中心起算（公尺），右／遠為正。</p></div>
+  </div>
+  <div class="tab hidden" id="tTrunk"><div><b style="font-size:14px">軀幹代償監測</b>
+        <div style="margin-top:6px" class="muted">前傾 <span id="tkF">—</span>　側傾 <span id="tkL">—</span>　代償次數 <span id="tkE">0</span></div>
+        <div class="trunkbar" id="tkBar" style="margin-top:6px"><i></i></div>
+        <div class="slider" style="margin-top:6px"><span>容許位移</span><input type="range" id="tkTh" min="0.02" max="0.2" step="0.01"><output id="tkThO"></output></div>
+        <div class="row">
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tkCue" style="min-height:auto"> 提醒患者坐正</label>
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tkStrict" style="min-height:auto"> 代償時不計分</label>
+        </div>
+        <div class="row" style="margin-top:6px"><button class="primary ctl" id="btnTrunk">套用</button><button class="ctl" id="btnBaseline">以現在姿勢為基準</button></div></div><div style="margin-top:14px"><b style="font-size:14px">伸手範圍量測</b>
+        <div class="row" style="margin-top:6px">
+          <select id="rHand"><option value="right">右手</option><option value="left">左手</option></select>
+          <button class="primary ctl" id="btnReach">開始量測（8 秒）</button>
+        </div>
+        <div class="progress" style="margin-top:8px"><i id="reachBar"></i></div>
+        <p id="reachInfo" class="muted">尚未量測：使用預設 50 cm。患者坐正，用該手往前、左、右盡量伸遠。</p></div></div>
+  <div class="tab hidden" id="tPhys"><div id="sliders"></div>
     <div class="row" style="margin-top:8px"><button class="primary ctl" id="btnPhys">套用</button><button class="ctl" id="btnPhysReset">恢復預設</button><span id="physNote" class="muted"></span></div>
-    <p class="muted">質量等為虛擬物理，裸手互動不會產生真實阻力。</p>
-  </section>
-
-  <section>
-    <h2 data-kicker="GRAB">抓取條件</h2>
-    <div class="row" style="gap:16px">
+    <p class="muted">質量等為虛擬物理，裸手互動不會產生真實阻力。</p></div>
+  <div class="tab hidden" id="tGrab"><div class="row" style="gap:16px">
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gPinch" style="min-height:auto"> 捏取（拇指＋食指）</label>
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gGrip" style="min-height:auto"> 握取（整手）</label>
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gAssist" style="min-height:auto"> 輔助模式</label>
@@ -325,45 +386,23 @@ a{color:var(--accent)}
       <div><b id="gRight">0</b><span>右手抓取次數</span></div>
       <div><b id="gHeld">—</b><span>目前抓著</span></div>
     </div>
-    <p class="muted">輔助模式：門檻降為 60%、抓取範圍加倍，適合手指無力或張不開時。</p>
-  </section>
-
-  <section>
-    <h2 data-kicker="OBJECTS">桌面物件</h2>
-    <div class="row">
-      <select id="objKind"><option value="cube">積木</option><option value="sphere">球</option><option value="cylinder">圓柱</option></select>
-      <label style="flex-direction:row;align-items:center">左右<input id="objX" type="number" step="0.05" value="0" style="width:80px"></label>
-      <label style="flex-direction:row;align-items:center">前後<input id="objZ" type="number" step="0.05" value="0" style="width:80px"></label>
-      <button class="primary ctl" id="btnSpawn">新增</button>
-      <button class="ctl" id="btnReset">清空場景</button>
-    </div>
-    <p class="muted">座標為桌面中心起算（公尺），右／遠為正。</p>
-    <div class="objlist" id="objList"></div>
-  </section>
-
-  <section>
-    <h2 data-kicker="PROMPT">患者提示</h2>
-    <div class="chips" id="presets"></div>
+    <p class="muted">輔助模式：門檻降為 60%、抓取範圍加倍，適合手指無力或張不開時。</p></div>
+  <div class="tab hidden" id="tPrompt"><div class="chips" id="presets"></div>
     <div class="row" style="margin-top:8px">
       <input id="instText" maxlength="120" placeholder="自訂提示文字" style="flex:1">
       <button class="primary ctl" id="btnInst">送出</button>
       <button class="ctl" id="btnInstClear">清除</button>
     </div>
-    <p class="muted">頭顯目前顯示：<span id="instNow">—</span></p>
-  </section>
-
-  <section>
-    <h2 data-kicker="EXPORT">紀錄匯出</h2>
-    <div class="row"><button id="btnSessions">列出紀錄</button><span class="muted">紀錄存在頭顯中，可直接下載 JSONL。</span></div>
-    <div id="sessions" class="objlist"></div>
-  </section>
-</main>
+    <p class="muted">頭顯目前顯示：<span id="instNow">—</span></p></div>
+  <div class="tab hidden" id="tExport"><div class="row"><button id="btnSessions">列出紀錄</button><span class="muted">紀錄存在頭顯中，可直接下載 JSONL。</span></div>
+    <div id="sessions" class="objlist"></div></div>
+</dialog>
 <div id="toast"></div>
 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const ERR = {not_paired:'尚未配對',not_controller:'目前為唯讀，請重新取得控制權',subject_required:'請先儲存受試者編號、性別與年齡',subject_id_required:'請輸入受試者編號',subject_id_invalid:'編號不可含 / \\ . :',age_invalid:'年齡不正確',calibration_required:'請先完成桌面校準',task_active:'訓練進行中，請先結束',not_running:'訓練未在進行',not_paused:'訓練未暫停',nothing_to_confirm:'沒有可確認的校準',spawn_failed:'無法新增（請先校準或物件已滿 20 個）',no_such_object:'物件不存在',text_length:'提示需 1–120 字',bad_task:'訓練種類錯誤',no_allowed_cells:'選定的訓練手沒有可用位置，請檢查範圍與禁用格',bubbles_unavailable:'頭顯沒有泡泡關卡',bubble_required:'缺少泡泡設定',bad_cell:'無法指定這一格（已禁止？）',nothing_to_highlight:'目前沒有可提示的目標',too_many_targets:'目標最多 30 個',bad_name:'範本名稱不可空白或含 / \\ . :',no_such_layout:'找不到這個範本',no_storage:'頭顯無法儲存範本',trunk_required:'缺少軀幹設定',headset_view_unsupported:'此裝置無法分享頭顯畫面',bad_source:'畫面來源錯誤',grab_required:'缺少抓取參數',bad_mode:'校準模式錯誤',unknown_command:'頭顯不支援此指令'};
+const ERR = {not_paired:'尚未配對',not_controller:'目前為唯讀，請重新取得控制權',subject_required:'請先儲存受試者編號、性別與年齡',subject_id_required:'請輸入受試者編號',subject_id_invalid:'編號不可含 / \\ . :',age_invalid:'年齡不正確',calibration_required:'請先完成桌面校準',task_active:'訓練進行中，請先結束',not_running:'訓練未在進行',not_paused:'訓練未暫停',nothing_to_confirm:'沒有可確認的校準',spawn_failed:'無法新增（請先校準桌面，或物件已滿 20 個）',no_such_object:'物件不存在',text_length:'提示需 1–120 字',bad_task:'訓練種類錯誤',no_allowed_cells:'選定的訓練手沒有可用位置，請檢查範圍與禁用格',bubbles_unavailable:'頭顯沒有泡泡關卡',bubble_required:'缺少泡泡設定',bad_cell:'無法指定這一格（已禁止？）',nothing_to_highlight:'目前沒有可提示的目標',too_many_targets:'目標最多 30 個',bad_name:'範本名稱不可空白或含 / \\ . :',no_such_layout:'找不到這個範本',no_storage:'頭顯無法儲存範本',trunk_required:'缺少軀幹設定',headset_view_unsupported:'此裝置無法分享頭顯畫面',bad_source:'畫面來源錯誤',grab_required:'缺少抓取參數',bad_mode:'校準模式錯誤',unknown_command:'頭顯不支援此指令'};
 const STAGE = {none:'尚未校準',detecting:'正在自動尋找桌面…',waiting_for_hands:'等待手掌平放在桌面…',sampling:'取樣中，請保持不動',review:'請確認桌面位置，可微調後按「確認校準」',done:'已校準'};
 const TASK = {idle:'未開始',running:'進行中',paused:'暫停'};
 const PRESETS = ['請將雙手放在桌上','請慢慢伸手碰觸目標','做得很好！','請休息一下','請坐正，看向桌面'];
@@ -541,6 +580,12 @@ function onAck(m) {
 function fmtTime(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function onState(s) {
   state = s;
+  if (pendingStop) { pendingStop = false; if (s.task !== 'idle') send('task.stop'); }
+  const sid = s.subject && s.subject.subjectId;
+  pill('pSubject', sid ? '受試者 ' + sid : '未填受試者', sid ? '' : '');
+  const st0 = s.calibration;
+  $('calAdjust').classList.toggle('hidden', !(st0 === 'review' || st0 === 'done' && calTune));
+  $('btnCalTune').classList.toggle('hidden', st0 !== 'done' || calTune);
   if (s.role !== role) { role = s.role; applyRole(); }
   pill('pHands', `左手 ${s.leftTracked ? '✓' : '✕'}　右手 ${s.rightTracked ? '✓' : '✕'}`, s.leftTracked && s.rightTracked ? 'ok' : (s.leftTracked || s.rightTracked ? 'warn' : 'bad'));
   pill('pFps', `FPS ${Math.round(s.fps)}`, s.fps < 60 ? 'warn' : '');
@@ -552,6 +597,8 @@ function onState(s) {
   $('calStage').textContent = (STAGE[st] || st)
     + (st === 'review' || st === 'done' ? `（${SOURCE[s.calibrationSource] || '—'}，品質 ${Math.round(s.calibrationQuality * 100)}%，桌面 ${Math.round(s.tableWidth * 100)}×${Math.round(s.tableDepth * 100)} cm）` : '')
     + (st === 'none' && s.calibrationError ? `　自動偵測失敗：${CALERR[s.calibrationError] || s.calibrationError}` : '');
+  $('calStage').classList.toggle('ok', st === 'done');
+  $('btnCal').textContent = st === 'done' ? '重新校準' : '開始校準';
   $('calBar').style.width = (st === 'done' ? 100 : Math.round(s.calibrationProgress * 100)) + '%';
   $('tState').textContent = TASK[s.task] || s.task; $('tTime').textContent = fmtTime(s.taskSeconds);
   const bub = s.taskKind === 'bubbles', isLab = s.lab && s.lab.kind && s.lab.kind === s.taskKind;
@@ -572,18 +619,17 @@ function onState(s) {
   renderObjects(s.objects || []);
   renderBubble(s);
   renderPlacement(s);
+  renderItems(s);
   updateTaskButtons();
 }
 function updateTaskButtons() {
   const s = state, c = role === 'controller';
-  const subjOk = s.subject && s.subject.subjectId && s.subject.sex && s.subject.age > 0;
-  const calOk = s.calibration === 'done' || (s.calibration !== 'none' && s.calibrationMode && s.calibration !== 'waiting_for_hands' && s.calibration !== 'sampling' && s.calibration !== 'review');
-  $('btnStart').disabled = !c || s.task !== 'idle' || !subjOk || s.calibration !== 'done';
+  $('btnStart').disabled = !c || s.task !== 'idle' || s.calibration !== 'done';
   $('btnPause').disabled = !c || s.task !== 'running';
   $('btnResume').disabled = !c || s.task !== 'paused';
   $('btnStop').disabled = !c || s.task === 'idle';
   $('btnCalOk').disabled = !c || s.calibration !== 'review' && s.calibration !== 'done';
-  $('taskHint').textContent = !subjOk ? '開始前請先儲存受試者資料。' : s.calibration !== 'done' ? '開始前請先完成桌面校準。' : '';
+  $('taskHint').textContent = pendingStop ? '頭顯離線中：連回後會立即結束這次訓練。' : s.calibration !== 'done' ? '開始前請先完成右側的桌面校準。' : '';
 }
 function fillSubject(s) {
   if (!s) return;
@@ -594,7 +640,7 @@ function renderObjects(list) {
   const key = JSON.stringify(list.map(o => o.id));
   if (key === renderObjects.key) return; renderObjects.key = key;
   const box = $('objList'); box.innerHTML = '';
-  const names = {cube:'積木', sphere:'球', cylinder:'圓柱'};
+  const names = {cube:'方塊', sphere:'圓球', cylinder:'圓柱', button:'按鈕'};
   for (const o of list) {
     const d = document.createElement('div');
     d.innerHTML = `<span>#${o.id} ${names[o.kind] || o.kind}</span>`;
@@ -636,9 +682,7 @@ function readGrab() { const g = {allowPinch: $('gPinch').checked, allowGrip: $('
 // ---------------------------------------------------------------- placement map
 const SECTORS = 9, DEFAULT_REACH = 0.5;
 let mapMode = 'move', drag = null, trunkDirty = false, localTargets = null;
-document.querySelectorAll('#mapModes [data-mode]').forEach(b => b.onclick = () => {
-  mapMode = b.dataset.mode; document.querySelectorAll('#mapModes [data-mode]').forEach(x => x.classList.toggle('on', x === b));
-});
+
 function reachAt(sectors, ang) {   // same interpolation as Placement.ReachAt on the headset
   const f = Math.max(0, Math.min(SECTORS - 1, (ang + 90) / 180 * (SECTORS - 1)));
   const a = Math.floor(f), b = Math.min(a + 1, SECTORS - 1), ra = sectors[a], rb = sectors[b];
@@ -664,7 +708,7 @@ function svgPoint(evt) { const m = $('map'), p = m.createSVGPoint(); p.x = evt.c
 function renderPlacement(s) {
   const W = s.tableWidth || 0.9, D = s.tableDepth || 0.6, ri = reachInfo(s), aff = (s.subject && s.subject.affectedSide) || '';
   const targets = localTargets || s.targets || [];
-  const key = JSON.stringify([W, D, ri.origin, s.reach && s.reach.sectors, aff, targets, s.targetIndex, s.highlight, (s.objects || []).map(o => [o.id, o.kind, o.x.toFixed(3), o.z.toFixed(3)]), drag ? 1 : 0]);
+  const key = JSON.stringify([W, D, ri.origin, s.reach && s.reach.sectors, aff, targets, s.targetIndex, s.highlight, (s.objects || []).map(o => [o.id, o.kind, o.x.toFixed(3), o.z.toFixed(3)]), (s.items || []).map(o => [o.id, o.label, o.x.toFixed(3), o.z.toFixed(3)]), drag ? 1 : 0]);
   if (!drag && key !== renderPlacement.key) {
     renderPlacement.key = key;
     const m = $('map'); m.innerHTML = '';
@@ -691,11 +735,19 @@ function renderPlacement(s) {
       el('circle', {cx: t.x, cy: -t.z, r: 0.03, fill: cur ? '#FFD34D' : '#FFF4C7', stroke: '#B5651D', 'stroke-width': cur ? 0.005 : 0.003}, g);
       const tx = el('text', {x: t.x - 0.007, y: -t.z + 0.009}, g); tx.textContent = i + 1; tx.style.fill = '#1E2A2F';
     });
+    // Pieces of the running level: footprint, label, draggable.
+    (s.items || []).forEach(o => {
+      const g = el('g', {'data-kind': 'item', 'data-id': o.id, style: 'cursor:grab'}, m);
+      const w = Math.max(o.w, 0.03), d = Math.max(o.d, 0.03);
+      el('rect', {x: o.x - w / 2, y: -o.z - d / 2, width: w, height: d, rx: 0.008, fill: '#FD8D3322', stroke: '#FD8D33', 'stroke-width': 0.003, 'stroke-dasharray': '0.01 0.006'}, g);
+      const tx = el('text', {x: o.x, y: -o.z + 0.01, 'text-anchor': 'middle'}, g); tx.textContent = o.label; tx.style.fill = '#954900'; tx.style.fontWeight = 800;
+    });
     const colors = {cube: '#EE8C3D', sphere: '#4A8FD9', cylinder: '#8CC24A'};
     (s.objects || []).forEach(o => {
       const g = el('g', {'data-kind': 'object', 'data-id': o.id, style: 'cursor:grab'}, m);
       if (s.highlight === 'object:' + o.id) el('circle', {cx: o.x, cy: -o.z, r: 0.045, fill: 'none', stroke: '#2E7D4F', 'stroke-width': 0.006}, g);
       if (o.kind === 'cube') el('rect', {x: o.x - 0.022, y: -o.z - 0.022, width: 0.044, height: 0.044, rx: 0.004, fill: colors.cube}, g);
+      else if (o.kind === 'button') { el('circle', {cx: o.x, cy: -o.z, r: 0.039, fill: '#E8D6C2'}, g); el('circle', {cx: o.x, cy: -o.z, r: 0.03, fill: '#FD8D33'}, g); }
       else el('circle', {cx: o.x, cy: -o.z, r: 0.024, fill: colors[o.kind] || '#999'}, g);
       const tx = el('text', {x: o.x - 0.008, y: -o.z + 0.009}, g); tx.textContent = o.id; tx.style.fill = '#fff';
     });
@@ -730,16 +782,17 @@ function sendTargets(list) { localTargets = list; send('targets.set', {points: l
 $('map').addEventListener('pointerdown', e => {
   if (role !== 'controller' || !state) return;
   const g = e.target.closest('g[data-kind]'), p = svgPoint(e);
-  if (mapMode === 'target' && !g) { sendTargets([...(state.targets || []), p]); return; }
-  if (mapMode === 'object' && !g) { send('object.spawn', {kind: $('mapKind').value, x: p.x, z: p.z}); return; }
+  if (mapMode.startsWith('add:') && !g) { addAt(mapMode.slice(4), p); return; }
   if (!g) return;
   if (mapMode === 'delete') {
+    if (g.dataset.kind === 'item') { toast('關卡器材不能刪除，可以拖動', true); return; }
     if (g.dataset.kind === 'object') send('object.remove', {objectId: +g.dataset.id});
     else { const l = [...state.targets]; l.splice(+g.dataset.i, 1); sendTargets(l); }
     return;
   }
+  if (mapMode === 'cue' && g.dataset.kind === 'item') return;
   if (mapMode === 'cue') { send('object.highlight', g.dataset.kind === 'object' ? {target: 'object', objectId: +g.dataset.id, seconds: 6} : {target: 'target', seconds: 6}); return; }
-  if (mapMode === 'move') { drag = {g, kind: g.dataset.kind, id: +g.dataset.id, i: +g.dataset.i, start: p}; $('map').setPointerCapture(e.pointerId); g.style.cursor = 'grabbing'; }
+  if (mapMode === 'move' || mapMode.startsWith('add:')) { drag = {g, kind: g.dataset.kind, id: +g.dataset.id, i: +g.dataset.i, start: p}; $('map').setPointerCapture(e.pointerId); g.style.cursor = 'grabbing'; }
 });
 $('map').addEventListener('pointermove', e => {
   if (!state) return;
@@ -752,10 +805,54 @@ $('map').addEventListener('pointerup', e => {
   if (!drag) return;
   const p = svgPoint(e), d = drag; drag = null;
   const moved = Math.hypot(p.x - d.start.x, p.z - d.start.z) > 0.005;
+  if (moved && d.kind === 'item') { const o = (state.items || []).find(o => o.id === d.id); if (o) send('item.move', {objectId: d.id, x: o.x + p.x - d.start.x, z: o.z + p.z - d.start.z}); }
   if (moved && d.kind === 'object') { const o = state.objects.find(o => o.id === d.id); if (o) send('object.move', {objectId: d.id, x: o.x + p.x - d.start.x, z: o.z + p.z - d.start.z}); }
   if (moved && d.kind === 'target') { const l = state.targets.map(t => ({x: t.x, z: t.z})); l[d.i] = {x: l[d.i].x + p.x - d.start.x, z: l[d.i].z + p.z - d.start.z}; sendTargets(l); }
   renderPlacement.key = null;
 });
+// ---- palette: drag a kind onto the map, or tap it and then tap the map
+function addAt(kind, p) {
+  if (kind === 'target') sendTargets([...(state.targets || []), p]);
+  else send('object.spawn', {kind, x: +p.x.toFixed(3), z: +p.z.toFixed(3)});
+}
+function setMapMode(mode) {
+  mapMode = mode;
+  document.querySelectorAll('#mapModes [data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === mode));
+  document.querySelectorAll('#palette [data-add]').forEach(x => x.classList.toggle('on', 'add:' + x.dataset.add === mode));
+}
+document.querySelectorAll('#mapModes [data-mode]').forEach(b => b.onclick = () => setMapMode(b.dataset.mode));
+document.querySelectorAll('#palette [data-add]').forEach(b => b.addEventListener('pointerdown', e => {
+  if (role !== 'controller' || !state) return;
+  e.preventDefault();
+  const kind = b.dataset.add, x0 = e.clientX, y0 = e.clientY;
+  let ghost = null;
+  const move = ev => {
+    if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+    if (!ghost) { ghost = document.createElement('div'); ghost.id = 'ghost'; ghost.textContent = b.textContent; document.body.appendChild(ghost); }
+    ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+  };
+  const up = ev => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    if (!ghost) { setMapMode(mapMode === 'add:' + kind ? 'move' : 'add:' + kind); return; }
+    ghost.remove();
+    const r = $('map').getBoundingClientRect();
+    if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) addAt(kind, svgPoint(ev));
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+}));
+function renderItems(s) {
+  const list = s.items || [], key = JSON.stringify(list.map(o => [o.id, o.label, o.x.toFixed(2), o.z.toFixed(2)]));
+  if (key === renderItems.key) return; renderItems.key = key;
+  const box = $('itemList'); box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<span class="muted">' + (s.task === 'idle' ? '開始關卡後，這裡會列出關卡器材，並可在上方地圖拖動。' : '這個關卡沒有可移動的器材。') + '</span>'; return; }
+  for (const o of list) {
+    const d = document.createElement('div');
+    d.innerHTML = `<span><b></b>　<span class="muted"></span></span>`;
+    d.querySelector('b').textContent = o.label;
+    d.querySelector('.muted').textContent = `左右 ${Math.round(o.x * 100)} cm・前後 ${Math.round(o.z * 100)} cm`;
+    box.appendChild(d);
+  }
+}
 function genPoints() {
   const ri = reachInfo(state), pct = (parseFloat($('gPct').value) || 80) / 100, n = Math.max(1, Math.min(10, parseInt($('gCount').value, 10) || 4));
   return generate(ri.origin, ri.at, $('gSide').value, state.subject && state.subject.affectedSide, pct, n, state.tableWidth || 0.9, state.tableDepth || 0.6);
@@ -867,11 +964,33 @@ $('btnViewVirtual').onclick = () => send('view.set', {source: 'virtual'});
 $('btnViewOff').onclick = () => send('view.set', {source: 'off'});
 $('btnGrab').onclick = () => { const g = readGrab(); if (!g.allowPinch && !g.allowGrip) return toast('至少要開啟一種抓取方式', true); send('interaction.update', {grab: g}); };
 $('btnCal').onclick = () => send('calibration.start', {mode: $('calMode').value});
-$('btnCalOk').onclick = () => send('calibration.confirm');
+$('btnCalOk').onclick = () => { calTune = false; send('calibration.confirm'); };
 $('btnCalCancel').onclick = () => send('calibration.cancel');
 document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { const [dx, dy, dz, yaw] = b.dataset.adj.split(',').map(Number); send('calibration.adjust', {dx, dy, dz, yaw}); });
 const MODES = {equipment:[['ladder','上肢爬升架'],['wheel','肩臂桌輪'],['tower','垂直套環塔'],['bike','桌上手踏車'],['box','交替推拉箱'],['turn','前臂旋轉器'],['stand','站立桌 · 需實體支撐']], physics:[['','推或搬進綠區'],['stack','疊在另一塊上']], mechanical:[['','三種輪流'],['button','只練按鈕'],['knob','只練旋鈕'],['lever','只練拉桿']], assembly:[['','同顏色配對'],['any','任一洞皆可']], tabletop:[['','碰觸與滑動交替'],['tap','只碰觸'],['slide','只滑動']]};
 const LABS = new Set(Object.keys(MODES));
+const ICON = {
+  physics: '<rect x="6" y="18" width="14" height="14" rx="3"/><path d="M24 25h12m-4-4 4 4-4 4"/><rect x="28" y="33" width="10" height="2" rx="1"/>',
+  mechanical: '<circle cx="12" cy="26" r="6"/><path d="M12 20v-4"/><circle cx="31" cy="18" r="6"/><path d="M31 24v14M24 38h14"/>',
+  assembly: '<path d="M10 34h28"/><rect x="12" y="24" width="6" height="10" rx="2"/><rect x="21" y="14" width="6" height="12" rx="2"/><rect x="30" y="24" width="6" height="10" rx="2"/><path d="M24 10v-4"/>',
+  equipment: '<circle cx="24" cy="22" r="9"/><path d="M24 22l7-7M31 15h5M24 22l-7 7M17 29h-5M14 38h20"/>',
+  tabletop: '<path d="M6 34h36"/><circle cx="14" cy="28" r="4"/><circle cx="34" cy="28" r="6"/><path d="M19 28h8m-3-3 3 3-3 3"/>',
+  bubbles: '<circle cx="16" cy="18" r="7"/><circle cx="31" cy="14" r="5"/><circle cx="29" cy="30" r="8"/>',
+  touch: '<circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="6"/><circle cx="24" cy="24" r="1.5"/>'};
+document.querySelectorAll('.level').forEach(b => b.insertAdjacentHTML('afterbegin',
+  `<svg class="ico" viewBox="0 0 48 48" fill="none" stroke="#FD8D33" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON[b.dataset.kind] || ''}</svg>`));
+let calTune = false;
+function pickCal(mode) { $('calMode').value = mode; document.querySelectorAll('#calModes button').forEach(b => b.classList.toggle('on', b.dataset.cal === mode)); }
+document.querySelectorAll('#calModes button').forEach(b => b.onclick = () => pickCal(b.dataset.cal));
+pickCal('auto');
+$('btnCalTune').onclick = () => { calTune = true; if (state) onState(state); };
+$('btnMore').onclick = () => $('more').showModal();
+$('btnMoreClose').onclick = () => $('more').close();
+$('more').addEventListener('click', e => { if (e.target === $('more')) $('more').close(); });
+document.querySelectorAll('#moreTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#moreTabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('#more .tab').forEach(t => t.classList.toggle('hidden', t.id !== b.dataset.tab));
+});
 // Equipment difficulty. Values are sent in SI units (m, s, deg); `k` scales them for display.
 // Presets mirror EquipmentSettings.Preset in the headset; sources in docs/equipment-difficulty-research.md.
 const GEAR = [
@@ -933,6 +1052,7 @@ function pickLevel(kind) {
   document.querySelectorAll('.level').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
   $('labOpts').classList.toggle('hidden', !LABS.has(kind));
   $('gearOpts').classList.toggle('hidden', kind !== 'equipment');
+  $('bubbleSec').classList.toggle('hidden', kind !== 'bubbles');
   $('labMode').innerHTML = (MODES[kind] || []).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   $('labMode').onchange = () => {
     $('labSide').parentElement.hidden = kind === 'equipment' && $('labMode').value !== 'wheel';
@@ -957,7 +1077,13 @@ $('btnNewRoom').onclick = () => {
   newRoom('已換成新的 QR，請在頭顯選「連結治療師」重新掃描。');
 };
 $('btnResume').onclick = () => send('task.resume');
-$('btnStop').onclick = () => { if (confirm('結束這次訓練？')) send('task.stop'); };
+let pendingStop = false;
+$('btnStop').onclick = () => {
+  if (!confirm('結束這次訓練？')) return;
+  // Headset off or asleep: remember, and end the set as soon as it is back.
+  if (cloud && !hostOnline || !ws || ws.readyState !== 1) { pendingStop = true; toast('頭顯離線，連回後會立即結束訓練'); updateTaskButtons(); return; }
+  send('task.stop');
+};
 $('btnPhys').onclick = () => send('physics.update', {physics: readSliders()});
 $('btnPhysReset').onclick = () => { setSliders(DEFAULT_PHYS); send('physics.update', {physics: DEFAULT_PHYS}); };
 $('btnSpawn').onclick = () => send('object.spawn', {kind: $('objKind').value, x: parseFloat($('objX').value) || 0, z: parseFloat($('objZ').value) || 0});

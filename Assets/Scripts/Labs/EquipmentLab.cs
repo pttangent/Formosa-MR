@@ -75,6 +75,8 @@ namespace Formosa.MR.Labs
             if(Step=="wheel") pivots[0].localRotation=Quaternion.AngleAxis(Single==0?52:-52,Y);
             if(Step=="bike") pivots[1].localRotation=Quaternion.AngleAxis(180,X);
             Assemble();
+            Expose("equipment",Title,Step switch {"wheel"=>Vector2.one*(Tuning.wheelRadius*2+.12f),"box"=>new Vector2(.42f,Tuning.boxStroke+.14f),"bike"=>new Vector2(.42f,.24f),"stand"=>new Vector2(.36f,.2f),_=>new Vector2(.42f,.18f)}*root.localScale.x,
+                ()=>root.localPosition,Relocate);
             Fx.Soft(root.position);
             Next();
         }

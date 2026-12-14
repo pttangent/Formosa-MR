@@ -179,7 +179,9 @@ namespace Formosa.MR.Rehabilitation
             bool sandbox = equipment != null && equipment.State != "idle";
             for (int i=0;i<2;i++)
             {
-                if (!sandbox && Hands!=null) Grabbers[i].Step(Hands,grab,Time.fixedDeltaTime);
+                Grabbers[i].only = objectsRoot;
+                // Free objects stay graspable during levels; a hand already holding a level part leaves them alone.
+                if (Hands!=null && !(sandbox && equipment.Holds(i))) Grabbers[i].Step(Hands,grab,Time.fixedDeltaTime);
                 else Grabbers[i].Release();
                 if (Hands!=null && Hands.TryGetHand((Side)i,out var sample))
                     pushers[i].Move(sample,Time.fixedDeltaTime);
@@ -285,8 +287,36 @@ namespace Formosa.MR.Rehabilitation
             confirmedScale = tableVisual.transform.localScale;
             adjustBase = new Pose(tableAnchor.position, tableAnchor.rotation);
             if (display) display.ShowInstruction("桌面校準完成", 3);
+            if (exploreObjects && objects.Count == 0 && TaskState == "idle") SpawnExploreSet();
             return true;
         }
+
+        // ------------------------------------------------------------ free exploration
+        public bool exploreObjects;   // the headset scene turns this on (SceneBuilder)
+        readonly List<int> exploreSet = new List<int>();
+        /// <summary>A few things to pick up and press while the therapist sets up: near edge, in easy reach.</summary>
+        public void SpawnExploreSet()
+        {
+            exploreSet.Clear();
+            float z = -Mathf.Min(.14f, DefaultTableSize.y * tableVisual.transform.localScale.z * .5f - .1f);
+            string[] kinds = { "cube", "sphere", "cylinder", "button" };
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                int id = SpawnObject(kinds[i], -.18f + i * .12f, z);
+                if (id > 0) exploreSet.Add(id);
+            }
+        }
+        /// <summary>The starter set makes way when a level starts; objects the therapist placed stay.</summary>
+        void ClearExploreSet()
+        {
+            foreach (var id in exploreSet) RemoveObject(id);
+            exploreSet.Clear();
+        }
+
+        public bool MoveItem(int id, float x, float z) => lab != null && lab.State != "idle" && lab.MoveItem(id, x, z);
+
+        // Taking the headset off (or leaving the app) pauses a running set, so it never runs on unattended.
+        void OnApplicationPause(bool paused) { if (paused && TaskState == "running") PauseTask(); }
 
         public void CancelCalibration()
         {
@@ -316,6 +346,7 @@ namespace Formosa.MR.Rehabilitation
         {
             if (!tableVisual || !tableVisual.activeSelf) return -1;
             PrimitiveType type;
+            if (kind == "button") return SpawnButton(x, z);
             switch (kind) { case "cube": type = PrimitiveType.Cube; break; case "sphere": type = PrimitiveType.Sphere; break; case "cylinder": type = PrimitiveType.Cylinder; break; default: return -1; }
             if (objects.Count >= 20) return -1;
             var go = GameObject.CreatePrimitive(type);
@@ -334,6 +365,21 @@ namespace Formosa.MR.Rehabilitation
                 type==PrimitiveType.Cylinder ? SurfaceAudio.Sound.Metal : SurfaceAudio.Sound.Polymer);
             objects[id] = rb; objectKinds[id] = kind;
             Fx.Shadow(go.transform, size * 1.5f);
+            return id;
+        }
+
+        int SpawnButton(float x, float z)
+        {
+            if (objects.Count >= 20) return -1;
+            int id = nextObjectId++;
+            var go = new GameObject($"button_{id}");
+            go.transform.SetParent(objectsRoot, true);
+            go.transform.SetPositionAndRotation(tableAnchor.TransformPoint(new Vector3(x, 0, z)), tableAnchor.rotation);
+            var rb = go.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            PushButton.Build(go, Hands);
+            objects[id] = rb; objectKinds[id] = "button";
+            Fx.Shadow(go.transform, PushButton.Radius * 3);
             return id;
         }
 
@@ -406,10 +452,12 @@ namespace Formosa.MR.Rehabilitation
                     say = (t, sec) => { if (display) display.ShowInstruction(t, sec); },
                     configureBody = ApplyTo,
                     isHeld = rb => Grabbers[0].Held == rb || Grabbers[1].Held == rb,
+                    handBusy = i => Grabbers[i].Held != null,
                     side = labSide, mode = labMode, equipment = labEquipment.Clamped(),
                 };
                 TaskKind = kind;
                 lab.Scored += (l, what, at) => Touches = l.Successes;
+                ClearExploreSet();
                 lab.Begin(ctx, labReps);
                 Touches = 0;
                 return true;
@@ -551,8 +599,8 @@ namespace Formosa.MR.Rehabilitation
         {
             if (!objects.TryGetValue(id, out var rb) || !rb) return false;
             foreach (var g in Grabbers) if (g.Held == rb) g.Release();
-            float half = rb.transform.lossyScale.y * 0.5f;
-            rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero;
+            float half = objectKinds[id] == "button" ? -0.01f : rb.transform.lossyScale.y * 0.5f;
+            if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
             var p = tableAnchor.TransformPoint(new Vector3(x, half + 0.01f, z));
             rb.position = p; rb.transform.position = p;
             rb.rotation = tableAnchor.rotation; rb.transform.rotation = tableAnchor.rotation;
@@ -797,6 +845,15 @@ namespace Formosa.MR.Rehabilitation
                 list.Add(new ObjectState { id = kv.Key, kind = objectKinds[kv.Key], x = lp.x, y = lp.y, z = lp.z });
             }
             s.objects = list.ToArray();
+            var items = new List<ItemState>();
+            if (lab != null && lab.State != "idle")
+                foreach (var it in lab.Items)
+                {
+                    var at = it.get();
+                    if (float.IsNaN(at.x)) continue;
+                    items.Add(new ItemState { id = it.id, kind = it.kind, label = it.label, x = at.x, z = at.z, w = it.size.x, d = it.size.y });
+                }
+            s.items = items.ToArray();
         }
     }
 }

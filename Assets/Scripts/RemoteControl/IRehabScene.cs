@@ -33,6 +33,7 @@ namespace Formosa.MR.RemoteControl
 
         bool StartTask(string kind, out string error);   // touch | bubbles | physics | mechanical | assembly | tabletop
         void ConfigureLab(int reps, string side, string mode);
+        bool MoveItem(int id, float x, float z);   // a piece of the running level, table-local metres
         void ConfigureEquipment(Formosa.MR.Labs.EquipmentSettings settings);   // equipment sandbox difficulty
         void PauseTask();
         void ResumeTask();

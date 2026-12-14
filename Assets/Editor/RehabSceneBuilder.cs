@@ -132,6 +132,7 @@ public static class RehabSceneBuilder
         ctrl.head = centerEye; ctrl.display = display; ctrl.objectMaterials = objMats;
         ctrl.targetIdle = targetIdle; ctrl.targetHit = targetHit; ctrl.handSourceBehaviour = handSource;
         ctrl.detector = detector;
+        ctrl.exploreObjects = true;
         var bubbleGame = rehab.AddComponent<BubbleGame>();
         bubbleGame.table = table; bubbleGame.bubbleMaterial = bubbleMat; bubbleGame.popMaterial = popMat;
         ctrl.bubbles = bubbleGame; display.bubbles = bubbleGame;

@@ -152,6 +152,10 @@ namespace Formosa.MR.RemoteControl
     [Serializable]
     public class ObjectState { public int id; public string kind; public float x, y, z; }
 
+    /// <summary>A piece of the running level, draggable from MR Control Web (item.move).</summary>
+    [Serializable]
+    public class ItemState { public int id; public string kind, label; public float x, z, w, d; }
+
     [Serializable]
     public class LabState
     {
@@ -205,6 +209,7 @@ namespace Formosa.MR.RemoteControl
         public int heldLeft, heldRight;       // object id held by each hand, 0 = none
         public PhysicsParams physics = new PhysicsParams();
         public ObjectState[] objects = new ObjectState[0];
+        public ItemState[] items = new ItemState[0];   // pieces of the running level (table-local, m)
         public long pong;                     // echoes the last ping from this connection
     }
 }

@@ -35,6 +35,17 @@ namespace Formosa.MR.Labs
             puck.GetComponent<SoundingPart>().sliding=true;
             Fx.Ring(halo); Fx.Ring(goal);
             for (int i = 0; i < dots.Length; i++) dots[i] = Part(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.012f, Palette.Cream).transform;
+            Expose("target", "碰觸圓點", Vector2.one * .08f, () => disc.gameObject.activeSelf ? discLocal : new Vector3(float.NaN,0,float.NaN),
+                v => { discLocal = new Vector3(v.x, discLocal.y, v.z); disc.localPosition = discLocal; halo.localPosition = discLocal + Vector3.up * 0.001f; });
+            Expose("puck", "圓盤", Vector2.one * .06f, () => puck.gameObject.activeSelf ? puck.localPosition : new Vector3(float.NaN,0,float.NaN),
+                v => { sliding = false; puck.localPosition = new Vector3(v.x, puck.localPosition.y, v.z); Dots(); });
+            Expose("goal", "綠圈終點", Vector2.one * .1f, () => goal.gameObject.activeSelf ? goalLocal : new Vector3(float.NaN,0,float.NaN),
+                v => { goalLocal = new Vector3(v.x, goalLocal.y, v.z); goal.localPosition = goalLocal; Dots(); });
+        }
+
+        void Dots()
+        {
+            for (int i = 0; i < dots.Length; i++) dots[i].localPosition = Vector3.Lerp(puck.localPosition, goalLocal, (i + 1f) / (dots.Length + 1f)) + Vector3.up * 0.003f;
         }
 
         protected override void Next()

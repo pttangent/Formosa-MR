@@ -76,7 +76,7 @@ Web → scene: `{"id":"c1","type":"…", …}`; every command except `pair` / `p
 | `interaction.update` | `grab{allowPinch, allowGrip, pinchThreshold, gripThreshold, releaseRatio, grabRadius, assist}` | clamped; ack carries applied values; assist = 60 % thresholds, 2× reach |
 | `instruction.show` | `text` (≤120), `seconds` (0 = until cleared) | |
 | `instruction.clear` | | |
-| `task.start` | `taskKind` = touch / bubbles | needs subject (id, sex, age) + confirmed calibration |
+| `task.start` | `taskKind` = touch / bubbles / a level | needs confirmed calibration only; subject info is optional |
 | `task.pause` / `task.resume` / `task.stop` | | |
 | `bubble.settings` | `bubble{layout, grid, policy, reward, learning, epsilon, diameter, lifetime, count, hand, width, height, depth, centerX, midlineOffset, near, baseHeight}` | not while a set runs; changing layout/grid resets the maps; ack carries applied values |
 | `bubble.cells` | `cells[]` forbidden cell indices | index = (z·ny + y)·nx + x |
@@ -164,3 +164,12 @@ The headset menu offers left, right and both. MR Control Web sends the same valu
 `centerX` is the table-local horizontal centre in metres. `near` is the table-local Z position of the near edge. Headset placement clamps these values to the calibrated tabletop with clearance for the current bubble diameter. Remote placement uses explicit therapist coordinates. Moving the region does not detect physical obstacles or remap forbidden indices to world space.
 
 For local paired play, the headset measures the midpoint of opposing palms over a three-second hold after region placement. The table-local X coordinate of the split is `centerX + midlineOffset`. The left and right half-grids stretch independently, leaving the outer edges fixed. Direct therapist starts use the configured split without the headset countdown. Single-hand play has no two-hand prerequisite.
+
+
+## Spatial placement
+
+`state.items` lists the pieces of the running level in table-local metres: `{id, kind, label, x, z, w, d}` (footprint `w`×`d`). Pieces that are hidden at the moment (for example the puck during a tap trial) are left out. `{"type":"item.move","objectId":N,"x":..,"z":..}` moves a piece; it is kept on the table, keeps its height, and the level goes on using the new place (a moved button still counts presses). Equipment moves as one device, carrying its joints and loose parts. Any hand holding a level piece lets go first.
+
+`object.spawn` accepts `cube`, `sphere`, `cylinder` and `button` (a free push button that clicks at the bottom of its travel). After a calibration is confirmed with nothing on the table, the headset places a free-exploration set (cube, ball, cylinder, button) along the near edge, so the patient can practise while the therapist sets up. The set is removed when a level starts; objects the therapist placed stay and remain graspable during levels.
+
+If the headset is taken off or the app leaves the foreground, a running set pauses. MR Control Web keeps 結束 enabled while the headset is offline and sends `task.stop` as soon as it is back.

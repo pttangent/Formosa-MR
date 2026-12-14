@@ -12,7 +12,7 @@ namespace Formosa.MR.HandPhysics
         public bool allowGrip = true;
         public float pinchThreshold = 0.7f;   // 0..1 pinch strength to start a pinch grab
         public float gripThreshold = 0.6f;    // 0..1 finger curl to start a whole-hand grab
-        public float releaseRatio = 0.6f;     // release once strength < threshold * ratio (hysteresis)
+        public float releaseRatio = 0.9f;     // release once strength < threshold * ratio (hysteresis)
         public float grabRadius = 0.04f;      // m around the pinch point / palm
         public bool assist;                   // auxiliary mode: easier thresholds and a larger reach
 
@@ -41,6 +41,8 @@ namespace Formosa.MR.HandPhysics
         public Rigidbody Held { get; private set; }
         public string Mode { get; private set; } = "";   // pinch | grip
         public int Grabs { get; private set; }
+        /// <summary>When set, only bodies under this transform can be taken (free objects, not level parts).</summary>
+        public Transform only;
         public event Action<HandGrabber, Rigidbody> Grabbed, Released;
 
         Vector3 localPos; Quaternion localRot;
@@ -110,7 +112,7 @@ namespace Formosa.MR.HandPhysics
             for (int i = 0; i < n; i++)
             {
                 var rb = hits[i].attachedRigidbody;
-                if (rb == null || rb.isKinematic) continue;
+                if (rb == null || rb.isKinematic || only && !rb.transform.IsChildOf(only)) continue;
                 float d = (hits[i].ClosestPoint(at) - at).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = rb; }
             }

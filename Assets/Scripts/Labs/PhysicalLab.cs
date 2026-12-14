@@ -294,7 +294,7 @@ namespace Formosa.MR.Labs
             bool pinch = g.allowPinch && sample.pinch >= g.pinchThreshold * (holding && hand.pinch ? ReleaseRatio : 1);
             if (holding && !(hand.pinch ? pinch : grip) || holding && !hand.part.t) { hand.Release(); holding = false; }
             hand.rotation = Quaternion.Dot(sample.rotation, sample.rotation) > .5f ? sample.rotation : Quaternion.identity;
-            if (!holding && (grip || pinch))
+            if (!holding && (grip || pinch) && !ctx.handBusy(i))
             {
                 // Join at the point actually held. No reach extension or pull to a centre.
                 float best = float.MaxValue;
@@ -389,6 +389,26 @@ namespace Formosa.MR.Labs
             var torque = Vector3.ClampMagnitude(rb.inertiaTensorRotation * Vector3.Scale(rb.inertiaTensor,
                 Quaternion.Inverse(rb.inertiaTensorRotation) * (spin - rb.angularVelocity)) * rate, HandTorque);
             rb.AddTorque(torque, ForceMode.Force);
+        }
+
+        public override bool MoveItem(int id, float x, float z)
+        {
+            foreach (var h in hands) h.Release(true);
+            return base.MoveItem(id, x, z);
+        }
+
+        /// <summary>Moves the whole device (root) to a table-local spot, carrying loose parts and the jointed frame.</summary>
+        protected void Relocate(Vector3 local)
+        {
+            if (!root) return;
+            foreach (var h in hands) h.Release(true);
+            var before = root.position;
+            root.localPosition = new Vector3(local.x, root.localPosition.y, local.z);
+            var delta = root.position - before;
+            foreach (var p in parts)
+                if (p.rb) { p.rb.position += delta; p.rb.transform.position = p.rb.position; p.rb.linearVelocity = Vector3.zero; p.origin += delta; }
+                else p.origin += delta;
+            if (frame && frame.TryGetComponent<ArticulationBody>(out var ab)) ab.TeleportRoot(frame.position, frame.rotation);
         }
 
         /// <summary>Rotation about the joint axis from the frame's reference direction (deg).</summary>
