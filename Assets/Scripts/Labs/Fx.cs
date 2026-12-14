@@ -25,8 +25,8 @@ namespace Formosa.MR.Labs
     /// </summary>
     public sealed class Fx : MonoBehaviour
     {
-        public Material solid;     // URP Lit, tinted per renderer (MaterialPropertyBlock _BaseColor)
-        public Material glow;      // URP Unlit transparent
+        public Material solid;     // Companion Toon, tinted per renderer (MaterialPropertyBlock _BaseColor)
+        public Material glow;      // Formosa Feedback
         public Transform table;    // fingertip shadows are drawn on this surface
         public IHandSource Hands { get; set; }
         public bool fingertipShadows = true;
@@ -42,14 +42,24 @@ namespace Formosa.MR.Labs
         /// <summary>Soft contact shadow on the table under a virtual object (passthrough tables get no real shadow).</summary>
         public static void Shadow(Transform t, float size) { if (Instance && t) Instance.blobs[t] = (null, size); }
         AudioSource audioSrc;
-        AudioClip chime, click, soft, fail;
+        AudioClip chime, click, soft, fail, clap;
 
+#if UNITY_EDITOR
+        public void PreviewShadows()
+        {
+            Instance = this;
+            UpdateBlobs();
+        }
+#endif
         void Awake()
         {
             Instance = this;
-            audioSrc = gameObject.AddComponent<AudioSource>();
+            var emitter = new GameObject("Contact audio");
+            emitter.transform.SetParent(transform, false);
+            audioSrc = emitter.AddComponent<AudioSource>();
             audioSrc.playOnAwake = false; audioSrc.spatialBlend = 0.6f;
             chime = Tone("chime", new[] { 880f, 1320f, 1760f }, 0.45f, 0.06f);
+            clap = Tone("menu",new[]{659f,988f,1318f},.32f,.008f);
             click = Tone("click", new[] { 1900f }, 0.05f, 0.002f);
             soft = Tone("soft", new[] { 520f, 780f }, 0.18f, 0.01f);
             fail = Tone("fail", new[] { 300f, 220f }, 0.3f, 0.02f);
@@ -63,10 +73,23 @@ namespace Formosa.MR.Labs
         public static void Soft(Vector3 at) { if (Instance) Instance.Play(Instance.soft, at, 0.6f); }
         public static void Fail(Vector3 at) { if (Instance) Instance.Play(Instance.fail, at, 0.5f); }
 
+        public static void Clap(Vector3 at, Vector3 eye)
+        {
+            var fx = Instance;
+            if (!fx || !Application.isPlaying) return;
+            fx.Play(fx.clap,at,.85f);
+            var ring = Make(PrimitiveType.Cylinder,fx.transform,Vector3.zero,Vector3.one,Palette.Orange,false,true).transform;
+            Ring(ring);
+            ring.SetPositionAndRotation(at,Quaternion.FromToRotation(Vector3.up,(eye-at).normalized));
+            ring.localScale = new Vector3(.05f,.001f,.05f);
+            fx.anims.Add(new Anim {t=ring,r=ring.GetComponent<Renderer>(),start=Time.time,life=.4f,from=.05f,to=.26f,c=Palette.Orange});
+        }
+
+        static MaterialPropertyBlock tintBlock;
         public static void Tint(Renderer r, Color c)
         {
             if (!r) return;
-            var mpb = new MaterialPropertyBlock(); r.GetPropertyBlock(mpb); mpb.SetColor(BaseColor, c); r.SetPropertyBlock(mpb);
+            var mpb = tintBlock ??= new MaterialPropertyBlock(); r.GetPropertyBlock(mpb); mpb.SetColor(BaseColor, c); r.SetPropertyBlock(mpb);
         }
 
         /// <summary>Creates a tinted primitive (no collider unless asked) under parent, in parent-local metres.</summary>
@@ -76,6 +99,7 @@ namespace Formosa.MR.Labs
             if (!collider) DestroyNow(go.GetComponent<Collider>());
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos; go.transform.localScale = scale;
+            if (!glowMat) RoundedParts.Apply(go, type);
             var r = go.GetComponent<Renderer>();
             var inst = Instance;
             if (inst) r.sharedMaterial = glowMat ? inst.glow : inst.solid;
@@ -86,6 +110,15 @@ namespace Formosa.MR.Labs
 
         public static void DestroyNow(Object o) { if (!o) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
+        public static void Ring(Transform disc, bool square = false)
+        {
+            var renderer = disc.GetComponent<Renderer>();
+            var props = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(props);
+            props.SetFloat("_Ring", square ? 2 : 1);
+            renderer.SetPropertyBlock(props);
+        }
+
         // ------------------------------------------------------------ effects
         void DoSuccess(Vector3 at, Color c)
         {
@@ -93,6 +126,8 @@ namespace Formosa.MR.Labs
             var rot = table ? table.rotation : Quaternion.identity;
             // flat ring that grows on the table + a burst of sparks
             var ring = Make(PrimitiveType.Cylinder, transform, Vector3.zero, Vector3.one, c, false, true).transform;
+            Ring(ring);
+            ring.localScale = new Vector3(.04f, .001f, .04f);
             ring.SetPositionAndRotation(at + up * 0.003f, rot);
             anims.Add(new Anim { t = ring, r = ring.GetComponent<Renderer>(), start = Time.time, life = 0.55f, from = 0.04f, to = 0.22f, c = c });
             for (int i = 0; i < 10; i++)
@@ -108,7 +143,7 @@ namespace Formosa.MR.Labs
         void Play(AudioClip clip, Vector3 at, float vol)
         {
             if (!audioSrc || !clip) return;
-            transform.position = at;
+            audioSrc.transform.position = at;
             audioSrc.PlayOneShot(clip, vol);
         }
 

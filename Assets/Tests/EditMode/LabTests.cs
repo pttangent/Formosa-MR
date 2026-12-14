@@ -89,30 +89,76 @@ public class LabTests
         Assert.AreEqual("idle", lab.State);
     }
 
-    [Test]
-    public void Assembly_PegsGoIntoMatchingHoles_WrongHoleBouncesBack()
+    [TestCase("above")]
+    [TestCase("rim")]
+    [TestCase("wrong")]
+    [TestCase("guided")]
+    public void Assembly_RealBoreNeedsPhysicalInsertion(string trial)
     {
-        var lab = new AssemblyLab();
-        lab.Begin(Ctx(), 3);
-        int peg = 0, wrong = -1, right = -1;
-        for (int i = 0; i < AssemblyLab.Count; i++) { if (lab.HoleColor(i) == lab.PegColor(peg)) right = i; else if (wrong < 0) wrong = i; }
-        void Carry(int p, Vector3 to)
+        var saved=Physics.simulationMode;
+        Physics.simulationMode=SimulationMode.Script;
+        var lab=new AssemblyLab();
+        try
         {
-            var at = lab.PegLocal(p);
-            Hand(at, 1f, 0, at); lab.Tick(0.02f);
-            Assert.AreEqual(p, lab.Held(1));
-            var above = to + Vector3.up * 0.06f;
-            Hand(above, 1f, 0, above); lab.Tick(0.02f);
-            Hand(above, 0f, 0, above); lab.Tick(0.02f);   // let go
+            var floor=tableGo.AddComponent<BoxCollider>();
+            floor.center=new Vector3(0,-.01f,0);
+            floor.size=new Vector3(.8f,.02f,.6f);
+            lab.Begin(Ctx(),1);
+            Physics.SyncTransforms();
+            var start=lab.PegLocal(0);
+            var hole=lab.HoleLocal(trial=="wrong"?1:0);
+            var over=new Vector3(hole.x+(trial=="rim" ? .022f : 0),.126f,hole.z);
+            void Step(Vector3 p,bool hold=true)
+            {
+                Hand(p,hold?1:0,0,p);
+                lab.PhysicsStep(.01f);
+                Physics.Simulate(.01f);
+                lab.Tick(.01f);
+            }
+            void Move(Vector3 a,Vector3 b)
+            {
+                int n=Mathf.CeilToInt((b-a).magnitude/.004f);
+                for(int j=1;j<=n;j++) Step(Vector3.Lerp(a,b,(float)j/n));
+            }
+            Step(start);
+            Assert.IsTrue(lab.IsHolding);
+            var high=new Vector3(start.x,over.y,start.z);
+            Move(start,high);
+            Move(high,over);
+            for(int j=0;j<8;j++) Step(over);
+            var down=new Vector3(over.x,.043f,over.z);
+            if(trial=="above")
+            {
+                Step(over,false);
+                Assert.Greater(lab.PegLocal(0).y,.115f);
+            }
+            else
+            {
+                Move(over,down);
+                for(int j=0;j<10;j++) Step(down);
+                Assert.AreEqual(0,lab.Successes);
+                if(trial=="rim") Assert.Greater(lab.PegLocal(0).y,.062f);
+            }
+            for(int j=0;j<65;j++) Step(over,false);
+            if(trial=="above")
+            {
+                // Closing fingers again on an already dropped peg isn't an insertion.
+                var at=lab.PegLocal(0);
+                Step(at);
+                for(int j=0;j<35;j++) Step(at,false);
+            }
+            Assert.AreEqual(trial=="guided"?1:0,lab.Successes);
+            Assert.AreEqual(trial=="wrong"?1:0,lab.Misses);
+            if(trial=="guided" || trial=="wrong")
+            {
+                Assert.Less((lab.PegLocal(0)-down).magnitude,.005f);
+                Step(down);
+                Move(down,over);
+                Assert.Greater(lab.PegLocal(0).y,.115f);
+                Assert.IsFalse(lab.PegPlaced(0));
+            }
         }
-        Carry(peg, lab.HoleLocal(wrong));
-        Assert.IsFalse(lab.PegPlaced(peg)); Assert.AreEqual(1, lab.Misses);
-        Carry(peg, lab.HoleLocal(right));
-        Assert.IsTrue(lab.PegPlaced(peg)); Assert.AreEqual(1, lab.Successes);
-        // dropping on the open table stands the peg up there
-        Carry(1, new Vector3(-0.2f, 0, -0.1f));
-        Assert.AreEqual(AssemblyLab.PegH * 0.5f, lab.PegLocal(1).y, 1e-4f);
-        Assert.AreEqual(-0.2f, lab.PegLocal(1).x, 0.02f);
+        finally {lab.End(); Physics.simulationMode=saved;}
     }
 
     [Test]

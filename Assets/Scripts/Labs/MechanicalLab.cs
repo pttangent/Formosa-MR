@@ -58,6 +58,7 @@ namespace Formosa.MR.Labs
             mark = Part(PrimitiveType.Cube, knobAt, new Vector3(0.012f, 0.004f, 0.022f), Palette.Teal).transform;
             knob = new GameObject("Knob").transform; knob.SetParent(root, false); knob.localPosition = knobAt;
             var body = Fx.Make(PrimitiveType.Cylinder, knob, new Vector3(0, KnobTop * 0.5f, 0), new Vector3(0.055f, KnobTop * 0.5f, 0.055f), Palette.Cream);
+            SoundingPart.Attach(body,PrimitiveType.Cylinder,SurfaceAudio.Sound.Metal).mechanism=true;
             knobR = body.GetComponent<Renderer>();
             Fx.Make(PrimitiveType.Cube, knob, new Vector3(0, KnobTop + 0.002f, 0.016f), new Vector3(0.008f, 0.004f, 0.028f), Palette.Ink);
 
@@ -65,6 +66,7 @@ namespace Formosa.MR.Labs
             Part(PrimitiveType.Cube, leverAt + new Vector3(0, 0.013f, LeverNear), new Vector3(0.05f, 0.002f, 0.012f), Palette.Teal, true);
             stalk = Part(PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.012f, 0.03f, 0.012f), Palette.Ink).transform;
             handle = Part(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.05f, Palette.Cream).transform;
+            handle.GetComponent<SoundingPart>().mechanism=true;
             handleR = handle.GetComponent<Renderer>();
             Fx.Shadow(handle, 0.05f);
             PlaceLever();

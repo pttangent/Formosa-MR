@@ -22,12 +22,16 @@ namespace Formosa.MR.AdaptiveBubble
             for (int i = 0; i < cells; i++) allowed[i] = true;
         }
 
-        public bool Ok(int cell) => cell >= 0 && cell < allowed.Length && allowed[cell] && (!cooling || clock >= coolUntil[cell]);
+        // Side-specific views restrict placement while sharing the therapist's cooldown clock.
+        readonly SafetyMask parent;
+        public SafetyMask(SafetyMask parent) : this(parent.allowed.Length) { this.parent=parent; }
+        public bool Ok(int cell) => cell >= 0 && cell < allowed.Length && allowed[cell] && (parent!=null ? parent.Ok(cell) : !cooling || clock >= coolUntil[cell]);
         public bool Cooling(int cell) => cooling && clock < coolUntil[cell];
         public int AllowedCount { get { int n = 0; foreach (var a in allowed) if (a) n++; return n; } }
 
         public void Report(int cell, BubbleOutcome o)
         {
+            if (parent!=null) { parent.Report(cell,o); return; }
             clock++;
             if (!o.valid) return;
             if (o.popped) { misses[cell] = 0; return; }

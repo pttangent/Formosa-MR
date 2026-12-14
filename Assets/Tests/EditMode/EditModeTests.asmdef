@@ -5,6 +5,8 @@
         "UnityEditor.TestRunner",
         "Formosa.MR",
         "Oculus.VR",
+        "Oculus.Interaction",
+        "Unity.TextMeshPro",
         "meta.xr.mrutilitykit"
     ],
     "includePlatforms": [

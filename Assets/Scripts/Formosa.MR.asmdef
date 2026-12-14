@@ -3,6 +3,8 @@
     "rootNamespace": "Formosa.MR",
     "references": [
         "Oculus.VR",
+        "Oculus.Interaction",
+        "Unity.TextMeshPro",
         "meta.xr.mrutilitykit"
     ],
     "includePlatforms": [],

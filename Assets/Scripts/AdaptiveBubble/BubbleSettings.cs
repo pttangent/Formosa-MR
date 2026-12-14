@@ -17,6 +17,8 @@ namespace Formosa.MR.AdaptiveBubble
         public int count = 30;              // bubbles per set
         public string hand = "right";       // left | right | both
         public float width = 0.7f, height = 0.5f, depth = 0.35f;   // workspace (m)
+        public float midlineOffset; // signed distance from selected region centre (m)
+        public float centerX; // table-local horizontal offset
         public float near = -0.15f;         // table-local z of the workspace's near face
         public float baseHeight = 0.1f;     // wall / space: lowest bubble row above the table (m)
 
@@ -32,7 +34,10 @@ namespace Formosa.MR.AdaptiveBubble
             s.diameter = Clamp(s.diameter, 0.05f, 0.2f);
             s.lifetime = Clamp(s.lifetime, 3f, 30f);
             s.count = s.count < 1 ? 1 : s.count > 400 ? 400 : s.count;
+            if (s.hand=="both" && s.count%2!=0) s.count++; // complete pairs
+            s.centerX = Clamp(s.centerX,-1f,1f);
             s.width = Clamp(s.width, 0.2f, 1.2f);
+            s.midlineOffset=s.hand=="both" ? Clamp(s.midlineOffset,-s.width*.45f,s.width*.45f) : 0;
             s.height = Clamp(s.height, 0.1f, 0.9f);
             s.depth = Clamp(s.depth, 0.1f, 0.6f);
             s.near = Clamp(s.near, -0.4f, 0.4f);

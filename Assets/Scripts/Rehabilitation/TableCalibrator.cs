@@ -30,10 +30,26 @@ namespace Formosa.MR.Rehabilitation
 
         readonly List<Vector3> left = new List<Vector3>(), right = new List<Vector3>();
         float sampled;
+        public string Cue { get; private set; }
+        public Pose Preview { get; private set; }
+        float tipSum;
+        int tipCount;
+
+        static bool FlatHand(HandSample h) => h.palmNormal == Vector3.zero ||
+            (h.palmNormal.y < -.72f && h.grip < .45f && h.pinch < .6f);
+
+        void SampleTip(HandSample h)
+        {
+            if (h.palmNormal == Vector3.zero || Mathf.Abs(h.palm.y-h.indexTip.y-.017f) > .022f) return;
+            tipSum += h.indexTip.y - SurfaceRefiner.TipRadius;
+            tipCount++;
+        }
         Pose head;
 
         public void Begin(string mode, Pose headPose)
         {
+            Cue = "雙手攤開，掌心朝下平放";
+            tipSum = 0; tipCount = 0;
             Mode = mode; head = headPose; Error = ""; Size = new Vector2(0.9f, 0.6f);
             left.Clear(); right.Clear(); sampled = 0; Progress = 0; Quality = 0;
             Source = mode == "manual" ? "manual" : "hands";
@@ -71,19 +87,38 @@ namespace Formosa.MR.Rehabilitation
             if (Stage != "waiting_for_hands" && Stage != "sampling") return;
             bool l = hands.TryGetPalm(Side.Left, out var pl), r = hands.TryGetPalm(Side.Right, out var pr);
             bool ready = Mode == "both_hands" ? l && r : l || r;
-            if (!ready) { Restart(); return; }
+            if (!ready) { Cue = "請將雙手放在視野內"; Restart(); return; }
+            if (Mode == "both_hands")
+            {
+                if (!hands.TryGetHand(Side.Left,out var a) || !hands.TryGetHand(Side.Right,out var b) ||
+                    !FlatHand(a) || !FlatHand(b) || Mathf.Abs(pl.y-pr.y) > .04f || Vector3.Distance(pl,pr) < .08f)
+                {
+                    Cue = "雙手分開，掌心朝下平放";
+                    Restart();
+                    return;
+                }
+                SampleTip(a); SampleTip(b);
+            }
 
             if (Mode == "both_hands") { left.Add(pl); right.Add(pr); }
             else left.Add(l && r ? (pl.y <= pr.y ? pl : pr) : l ? pl : pr);   // one hand: the one resting lower
             // hands moved: start over so only a steady posture is used
-            if (Spread(left) > MaxJitter || Spread(right) > MaxJitter) { Restart(); return; }
+            if (Spread(left) > MaxJitter || Spread(right) > MaxJitter) { Cue = "請保持雙手不動"; Restart(); return; }
 
+            Cue = "保持平放，正在校準";
+            Preview = Fit(left, Mode == "both_hands" ? right : null, head);
+            if (tipCount > 0)
+            {
+                var p = Preview.position;
+                p.y = tipSum / tipCount;
+                Preview = new Pose(p, Preview.rotation);
+            }
             Stage = "sampling";
             sampled += dt;
             Progress = Mathf.Clamp01(sampled / SampleSeconds);
             if (sampled < SampleSeconds) return;
 
-            Result = Fit(left, Mode == "both_hands" ? right : null, head);
+            Result = Preview;
             float jitter = Mathf.Max(Spread(left), Spread(right));
             Quality = Mathf.Clamp01(1f - jitter / MaxJitter);
             if (Mode == "both_hands")
@@ -97,6 +132,7 @@ namespace Formosa.MR.Rehabilitation
 
         void Restart()
         {
+            tipSum = 0; tipCount = 0;
             left.Clear(); right.Clear(); sampled = 0; Progress = 0;
             Stage = "waiting_for_hands";
         }

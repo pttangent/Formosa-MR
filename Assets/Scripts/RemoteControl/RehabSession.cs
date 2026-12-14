@@ -184,6 +184,8 @@ namespace Formosa.MR.RemoteControl
                     if (kind != "touch" && kind != "bubbles" && !lab) { error = "bad_task"; break; }
                     var side = cmd.side == "left" ? "left" : "right";
                     var variant = (cmd.mode ?? "").Length > 16 ? "" : cmd.mode ?? "";
+                    if (kind=="equipment" && variant=="stand" && !cmd.supportConfirmed)
+                    { error="support_required"; break; }
                     if (lab) scene.ConfigureLab(Mathf.Clamp(cmd.reps <= 0 ? 12 : cmd.reps, 1, 200), side, variant);
                     if (!scene.StartTask(kind, out error)) break;
                     log?.Write("task.start", lab ? $"{{\"kind\":\"{kind}\",\"reps\":{Mathf.Clamp(cmd.reps <= 0 ? 12 : cmd.reps, 1, 200)},\"side\":\"{side}\",\"mode\":{Quote(variant)}}}" : $"{{\"kind\":\"{kind}\"}}");

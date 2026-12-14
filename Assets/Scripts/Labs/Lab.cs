@@ -65,10 +65,10 @@ namespace Formosa.MR.Labs
             Update(dt);
         }
 
-        public void Pause() { if (State != "running") return; State = "paused"; if (root) root.gameObject.SetActive(false); }
+        public virtual void Pause() { if (State != "running") return; State = "paused"; if (root) root.gameObject.SetActive(false); }
         public void Resume() { if (State != "paused") return; State = "running"; if (root) root.gameObject.SetActive(true); }
 
-        public void End()
+        public virtual void End()
         {
             if (State == "idle" && !root) return;
             State = "idle";
@@ -105,6 +105,14 @@ namespace Formosa.MR.Labs
             return true;
         }
 
+        // Sandbox metrics never issue commands, advance a level or remove an object.
+        protected void RecordMotion(Vector3 at)
+        {
+            if (!ctx.postureOk()) { Misses++; return; }
+            Successes++;
+            Scored?.Invoke(this,Step,at);
+        }
+
         // ------------------------------------------------------------ helpers
         protected Vector3 W(Vector3 local) => ctx.table.TransformPoint(local);
         protected Vector3 L(Vector3 world) => ctx.table.InverseTransformPoint(world);
@@ -119,7 +127,15 @@ namespace Formosa.MR.Labs
 
         protected static float FlatDist(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
-        protected GameObject Part(PrimitiveType t, Vector3 local, Vector3 scale, Color c, bool glow = false) => Fx.Make(t, root, local, scale, c, false, glow);
+        protected GameObject Part(PrimitiveType t, Vector3 local, Vector3 scale, Color c, bool glow = false)
+        {
+            var go=Fx.Make(t,root,local,scale,c,false,glow);
+            // Ignore graphic ticks, halos, route markers and socket inlays.
+            if (!glow && Mathf.Max(scale.x,scale.z)>.024f && scale.y>.002f)
+                SoundingPart.Attach(go,t,Kind=="mechanical" ? SurfaceAudio.Sound.Metal :
+                    Kind=="assembly" ? SurfaceAudio.Sound.Wood : SurfaceAudio.Sound.Polymer);
+            return go;
+        }
 
         /// <summary>Gentle breathing scale for the thing the patient should act on next.</summary>
         protected static void Pulse(Transform t, Vector3 baseScale, float amount = 0.08f)
@@ -130,7 +146,7 @@ namespace Formosa.MR.Labs
 
     public static class LabCatalog
     {
-        public static readonly string[] Kinds = { "physics", "mechanical", "assembly", "tabletop" };
+        public static readonly string[] Kinds = { "physics", "mechanical", "assembly", "tabletop", "equipment" };
         public static bool IsLab(string kind) => Array.IndexOf(Kinds, kind) >= 0;
 
         public static Lab Create(string kind)
@@ -141,6 +157,7 @@ namespace Formosa.MR.Labs
                 case "mechanical": return new MechanicalLab();
                 case "assembly": return new AssemblyLab();
                 case "tabletop": return new TabletopLab();
+                case "equipment": return new EquipmentLab();
                 default: return null;
             }
         }

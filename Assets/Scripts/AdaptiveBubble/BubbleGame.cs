@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Formosa.MR.AdaptiveBubble
 {
     /// <summary>
-    /// Adaptive Bubble Lab: one bubble at a time in the calibrated workspace; the patient reaches and touches it with the
+    /// Adaptive Bubble Lab: one bubble per selected hand in the calibrated workspace; the patient reaches and touches it with the
     /// chosen hand. Each reach is scored (m1–m4 → K), turned into a reward and fed to the selected policy, which places
     /// the next bubble. Runs inside the MR Rehabilitation Scene on the calibrated table frame.
     /// </summary>
@@ -26,7 +26,13 @@ namespace Formosa.MR.AdaptiveBubble
         public string State { get; private set; } = "idle";   // idle | running | paused
         public int Done { get; private set; }
         public int Popped { get; private set; }
-        public int Current { get; private set; } = -1;
+        public int Current => cells[0]>=0 ? cells[0] : cells[1];
+        public int LeftCell => cells[0];
+        public int RightCell => cells[1];
+        public int LeftPops { get; private set; }
+        public int RightPops { get; private set; }
+        public string LastHand { get; private set; }
+        public bool Both => Settings.hand=="both";
         public float Elapsed { get; private set; }
         public float LastK { get; private set; }
         public float LastReward { get; private set; }
@@ -43,10 +49,13 @@ namespace Formosa.MR.AdaptiveBubble
         public string QTableDirectory;
         public string SubjectId = "";
 
-        GameObject bubble;
-        ParticleSystem popFx;
-        AudioSource audioSrc;
+        readonly int[] cells = {-1,-1};
+        readonly GameObject[] targets = new GameObject[2];
+        readonly ParticleSystem[] bursts = new ParticleSystem[2];
+        readonly AudioSource[] sounds = new AudioSource[2];
         readonly MovementQuality[] mq = { new MovementQuality(), new MovementQuality() };
+        readonly SafetyMask[] lanes = new SafetyMask[2];
+        readonly IBubblePolicy[] policies = new IBubblePolicy[2];
         float bubbleAge, gap;
         System.Random rng = new System.Random();
         int forcedNext = -1;
@@ -77,22 +86,59 @@ namespace Formosa.MR.AdaptiveBubble
             var p = paper ? QLearningAgent.Params.Paper() : QLearningAgent.Params.Product(Settings.epsilon);
             if (Agent == null || Agent.P.paper != p.paper) { Agent = new QLearningAgent(Grid, p); LoadQ(); }
             else Agent.P = p;
-            if (Settings.policy == "fixed") Policy = new FixedPolicy(Mask);
-            else if (Settings.policy == "rule") Policy = new RulePolicy(Grid, Mask);
-            else Policy = new QPolicy(Agent, Settings.reward == "paper" ? RewardPolicy.Paper() : RewardPolicy.Safe(), Mask) { learning = Settings.learning };
+            for (int i=0;i<2;i++)
+            {
+                var mask = lanes[i] = Both ? new SafetyMask(Mask) : Mask;
+                policies[i] = Settings.policy switch {
+                    "fixed" => new FixedPolicy(mask),
+                    "rule" => new RulePolicy(Grid,mask),
+                    _ => new QPolicy(Agent,Settings.reward=="paper" ? RewardPolicy.Paper() : RewardPolicy.Safe(),mask) { learning=Settings.learning }
+                };
+            }
+            Policy = policies[Settings.hand=="right" ? 1 : 0];
+            RefreshLanes();
         }
 
+        bool UsesHand(int i) => Both || Settings.hand==(i==0 ? "left" : "right");
+
+        void RefreshLanes()
+        {
+            if (Both)
+                for(int cell=0;cell<Grid.Count;cell++)
+                {
+                    float x=LaneX(cell)-Settings.midlineOffset;
+                    float clearance=Settings.diameter*.5f+.008f;
+                    lanes[0].allowed[cell]=Mask.allowed[cell] && x<=-clearance;
+                    lanes[1].allowed[cell]=Mask.allowed[cell] && x>=clearance;
+                }
+            if (forcedNext>=0 && !CanPlace(forcedNext)) forcedNext=-1;
+        }
+
+        bool CanPlace(int cell) => cell>=0 && cell<Grid.Count &&
+            (lanes[0].allowed[cell] || lanes[1].allowed[cell]);
+        public bool CanStart => lanes[0].AllowedCount>0 && lanes[1].AllowedCount>0;
+
         /// <summary>Therapist-forbidden cells (indices). Never widens anything already forbidden by layout.</summary>
-        public void SetForbidden(int[] cells)
+        public void SetForbidden(int[] excluded)
         {
             for (int i = 0; i < Mask.allowed.Length; i++) Mask.allowed[i] = true;
-            if (cells != null) foreach (var c in cells) if (c >= 0 && c < Mask.allowed.Length) Mask.allowed[c] = false;
-            if (Current >= 0 && !Mask.allowed[Current] && State == "running") { HideBubble(); gap = 0.3f; }
+            if (excluded != null) foreach (var c in excluded) if (c >= 0 && c < Mask.allowed.Length) Mask.allowed[c] = false;
+            RefreshLanes();
+            if (State=="idle") return;
+            if (!CanStart) { Stop(); return; }
+            for(int i=0;i<2;i++)
+                if (cells[i]>=0 && !lanes[i].allowed[cells[i]])
+                {
+                    Hide(i);
+                    cells[i]=lanes[i].RandomOk(rng);
+                    policies[i].Override(cells[i]);
+                    if(State=="running") Spawn(i);
+                }
         }
 
         public bool ForceNext(int cell)
         {
-            if (cell < 0 || cell >= Grid.Count || !Mask.allowed[cell]) return false;
+            if (!CanPlace(cell)) return false;
             forcedNext = cell;
             return true;
         }
@@ -106,113 +152,110 @@ namespace Formosa.MR.AdaptiveBubble
         // ------------------------------------------------------------ set lifecycle
         public bool StartSet()
         {
-            if (Mask.AllowedCount == 0) return false;
-            Done = Popped = 0; Elapsed = 0; LastResult = "";
-            Array.Clear(Shows, 0, Shows.Length); Array.Clear(Pops, 0, Pops.Length); Array.Clear(SumK, 0, SumK.Length);
-            State = "running";
-            Current = forcedNext >= 0 ? forcedNext : Policy.First(rng);
-            if (forcedNext >= 0) { Policy.Override(forcedNext); forcedNext = -1; }
-            Spawn(Current);
+            if (State!="idle" || !CanStart) return false;
+            Done=Popped=LeftPops=RightPops=0;
+            Elapsed=gap=0;
+            LastResult=LastHand="";
+            Array.Clear(Shows,0,Shows.Length); Array.Clear(Pops,0,Pops.Length); Array.Clear(SumK,0,SumK.Length);
+            State="running";
+            NextRound(true);
             return true;
         }
 
-        public void Pause() { if (State != "running") return; State = "paused"; HideBubble(); }
+        void NextRound(bool first)
+        {
+            bubbleAge=0;
+            for(int i=0;i<2;i++)
+            {
+                if(!UsesHand(i)) continue;
+                if (forcedNext>=0 && lanes[i].allowed[forcedNext])
+                {
+                    cells[i]=forcedNext;
+                    policies[i].Override(forcedNext);
+                    forcedNext=-1;
+                }
+                else cells[i]=first ? policies[i].First(rng) : policies[i].Next(rng);
+                Spawn(i);
+            }
+        }
+
+        public void Pause()
+        {
+            if (State!="running") return;
+            State="paused";
+            Hide(0); Hide(1);
+        }
 
         public void Resume()
         {
-            if (State != "paused") return;
-            State = "running";
-            if (Current >= 0) Spawn(Current);   // same bubble, fresh timer (the pause was not the patient's miss)
+            if(State!="paused") return;
+            State="running";
+            bubbleAge=0;
+            for(int i=0;i<2;i++) if(cells[i]>=0) Spawn(i);
         }
 
         public void Stop()
         {
-            if (State == "idle") return;
-            State = "idle";
-            HideBubble();
+            if(State=="idle") return;
+            State="idle";
+            Hide(0); Hide(1);
+            cells[0]=cells[1]=-1;
             SaveQ();
         }
 
-        void Update()
-        {
-            if (State != "running") return;
-            Advance(Time.deltaTime);
-        }
+        void Update() => Advance(Time.deltaTime);
 
-        /// <summary>One game step (Update; tests call it with an explicit dt).</summary>
         public void Advance(float dt)
         {
-            if (State != "running") return;
-            Elapsed += dt;
-            if (bubble == null)
+            if(State!="running") return;
+            Elapsed+=dt;
+            if(Current<0)
             {
-                if ((gap -= dt) > 0) return;
-                NextBubble();
+                if ((gap-=dt)<=0) NextRound(false);
                 return;
             }
-            bubbleAge += dt;
-            var centre = bubble.transform.position;
-            float r = Settings.diameter * 0.5f;
-            for (int i = 0; i < 2; i++)
+            bubbleAge+=dt;
+            float radius=Settings.diameter*.5f;
+            for(int i=0;i<2 && State=="running";i++)
             {
-                if (!UsesHand(i)) { continue; }
-                Vector3? p = null;
-                if (Hands != null && Hands.TryGetHand((Side)i, out var h))
+                if(!targets[i]) continue;
+                var c=targets[i].transform.position;
+                bool hit=false;
+                Vector3? sample=null;
+                if(Hands!=null && Hands.TryGetHand((Side)i,out var h))
                 {
-                    p = h.pinchPoint;
-                    // touch: fingertips or palm inside the bubble (plus a 1.5 cm skin margin)
-                    if ((h.pinchPoint - centre).magnitude <= r + 0.015f || (h.palm - centre).magnitude <= r + 0.015f)
-                    {
-                        mq[i].Add(bubbleAge, p);
-                        End(true, i);
-                        return;
-                    }
+                    sample=h.pinchPoint;
+                    hit=h.TouchesSphere(c,radius);
                 }
-                mq[i].Add(bubbleAge, p);
+                mq[i].Add(bubbleAge,sample);
+                if(hit || bubbleAge>=Settings.lifetime) End(hit,i);
             }
-            if (bubbleAge >= Settings.lifetime) End(false, NearestHand(centre));
         }
 
-        bool UsesHand(int i) => Settings.hand == "both" || (i == 0 ? Settings.hand == "left" : Settings.hand == "right");
-
-        int NearestHand(Vector3 c)
+        void End(bool popped,int hand)
         {
-            int best = Settings.hand == "left" ? 0 : 1; float bd = float.MaxValue;
-            for (int i = 0; i < 2; i++)
-                if (UsesHand(i) && Hands != null && Hands.TryGetHand((Side)i, out var h) && (h.pinchPoint - c).sqrMagnitude < bd) { bd = (h.pinchPoint - c).sqrMagnitude; best = i; }
-            return best;
-        }
-
-        void End(bool popped, int hand)
-        {
-            var res = mq[hand].Finish(bubbleAge, reference);
-            BubbleOutcome o;
-            if (popped) o = res.valid ? BubbleOutcome.Pop(res.K) : new BubbleOutcome { popped = true, valid = false, K = 0 };
-            else o = res.valid ? BubbleOutcome.Miss() : BubbleOutcome.Invalid();   // lost tracking is not the patient's miss
-            int cell = Current;
+            var res=mq[hand].Finish(bubbleAge,reference);
+            var o=popped ? (res.valid ? BubbleOutcome.Pop(res.K) : new BubbleOutcome { popped=true })
+                         : (res.valid ? BubbleOutcome.Miss() : BubbleOutcome.Invalid());
+            int cell=cells[hand];
             Shows[cell]++;
-            if (popped) { Pops[cell]++; Popped++; if (res.valid) SumK[cell] += res.K; PopFx(bubble.transform.position); }
-            LastK = o.popped ? o.K : 0;
-            LastReward = Policy.Report(cell, o);
-            LastResult = !o.valid ? "invalid" : popped ? "pop" : "miss";
-            HideBubble();
-            Done++;
-            BubbleEnded?.Invoke(cell, o, res, LastReward);
-            if (Done >= Settings.count)
+            if(popped)
             {
-                Stop();
-                Finished?.Invoke();
-                return;
+                Pops[cell]++; Popped++;
+                if(hand==0) LeftPops++; else RightPops++;
+                if(res.valid) SumK[cell]+=res.K;
+                PopFx(targets[hand].transform.position,hand);
             }
-            gap = 0.6f;
-        }
-
-        void NextBubble()
-        {
-            if (forcedNext >= 0) { Current = forcedNext; Policy.Override(forcedNext); forcedNext = -1; }
-            else Current = Policy.Next(rng);
-            if (Current < 0) { Stop(); return; }
-            Spawn(Current);
+            LastHand=hand==0 ? "left" : "right";
+            LastK=o.popped ? o.K : 0;
+            LastReward=policies[hand].Report(cell,o);
+            LastResult=!o.valid ? "invalid" : popped ? "pop" : "miss";
+            Hide(hand);
+            cells[hand]=-1;
+            Done++;
+            BubbleEnded?.Invoke(cell,o,res,LastReward);
+            if(Done>=Settings.count) { Stop(); Finished?.Invoke(); }
+            else if(Current<0) gap=.6f;
         }
 
         // ------------------------------------------------------------ geometry
@@ -224,68 +267,86 @@ namespace Formosa.MR.AdaptiveBubble
             switch (s.layout)
             {
                 case "table":   // bubbles resting just above the table top
-                    min = new Vector3(-s.width / 2, r + 0.01f, s.near); size = new Vector3(s.width, 0, s.depth); break;
+                    min = new Vector3(s.centerX-s.width / 2, r + 0.01f, s.near); size = new Vector3(s.width, 0, s.depth); break;
                 case "wall":    // a vertical sheet half-way into the workspace
-                    min = new Vector3(-s.width / 2, s.baseHeight, s.near + s.depth * 0.5f); size = new Vector3(s.width, s.height, 0); break;
+                    min = new Vector3(s.centerX-s.width / 2, s.baseHeight, s.near + s.depth * 0.5f); size = new Vector3(s.width, s.height, 0); break;
                 default:
-                    min = new Vector3(-s.width / 2, s.baseHeight, s.near); size = new Vector3(s.width, s.height, s.depth); break;
+                    min = new Vector3(s.centerX-s.width / 2, s.baseHeight, s.near); size = new Vector3(s.width, s.height, s.depth); break;
             }
+        }
+
+        // Warp the two halves separately, keeping the chosen outer edges fixed.
+        float LaneX(int cell)
+        {
+            float x=(Grid.Coord(cell).x+.5f)/Grid.nx-.5f;
+            return Settings.width*x+Settings.midlineOffset*(1-2*Mathf.Abs(x));
         }
 
         public Vector3 CellWorld(int cell)
         {
             Box(out var min, out var size);
             var local = Grid.Centre(cell, min, size);
+            if(Both) local.x=Settings.centerX+LaneX(cell);
             return table ? table.TransformPoint(local) : local;
         }
 
-        void Spawn(int cell)
+        void Spawn(int i)
         {
-            HideBubble();
-            bubble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            bubble.name = "Bubble";
-            var col = bubble.GetComponent<Collider>();
-            if (Application.isPlaying) Destroy(col); else DestroyImmediate(col);
-            if (bubbleMaterial) bubble.GetComponent<Renderer>().sharedMaterial = bubbleMaterial;
-            bubble.transform.SetParent(transform, false);
-            bubble.transform.position = CellWorld(cell);
-            bubble.transform.localScale = Vector3.one * Settings.diameter;
-            bubbleAge = 0;
-            var c = bubble.transform.position;
-            for (int i = 0; i < 2; i++) mq[i].Begin(c);
+            var bubble=targets[i]=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bubble.name=i==0 ? "LeftBubble" : "RightBubble";
+            var col=bubble.GetComponent<Collider>();
+            col.enabled=false;
+            if(Application.isPlaying) Destroy(col); else DestroyImmediate(col);
+            if(bubbleMaterial)
+            {
+                var renderer=bubble.GetComponent<Renderer>();
+                renderer.sharedMaterial=bubbleMaterial;
+                var tint=HandColors.For((Side)i);
+                tint.a=.77f;
+                Labs.Fx.Tint(renderer,tint);
+            }
+            bubble.transform.SetParent(transform,false);
+            bubble.transform.position=CellWorld(cells[i]);
+            bubble.transform.localScale=Vector3.one*Settings.diameter;
+            mq[i].Begin(bubble.transform.position);
         }
 
-        void HideBubble()
+        void Hide(int i)
         {
-            if (!bubble) return;
-            if (Application.isPlaying) Destroy(bubble); else DestroyImmediate(bubble);
-            bubble = null;
+            var bubble=targets[i];
+            if(!bubble) return;
+            bubble.SetActive(false);
+            if(Application.isPlaying) Destroy(bubble); else DestroyImmediate(bubble);
+            targets[i]=null;
         }
 
-        public Vector3? BubblePosition => bubble ? bubble.transform.position : (Vector3?)null;
+        public Vector3? Position(Side side) => targets[(int)side] ? targets[(int)side].transform.position : (Vector3?)null;
+        public Vector3? BubblePosition => Position(Side.Left) ?? Position(Side.Right);
 
-        void PopFx(Vector3 at)
+        void PopFx(Vector3 at,int i)
         {
-            if (!Application.isPlaying) return;
+            if(!Application.isPlaying) return;
+            var popFx=bursts[i];
+            var audioSrc=sounds[i];
             if (popFx == null)
             {
                 var go = new GameObject("BubblePopFx");
                 go.transform.SetParent(transform, false);
-                popFx = go.AddComponent<ParticleSystem>();
+                popFx = bursts[i] = go.AddComponent<ParticleSystem>();
                 popFx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 var main = popFx.main; main.playOnAwake = false; main.loop = false; main.startLifetime = 0.45f; main.startSpeed = 0.6f;
-                main.startSize = 0.012f; main.duration = 0.2f; main.gravityModifier = 0.2f; main.startColor = new Color(0.75f, 0.95f, 1f, 0.9f);
+                main.startSize = 0.012f; main.duration = 0.2f; main.gravityModifier = 0.2f; main.startColor = HandColors.For((Side)i); main.simulationSpace=ParticleSystemSimulationSpace.World;
                 var em = popFx.emission; em.rateOverTime = 0;
                 var sh = popFx.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.03f;
                 if (popMaterial) go.GetComponent<ParticleSystemRenderer>().sharedMaterial = popMaterial;
-                audioSrc = go.AddComponent<AudioSource>();
+                audioSrc = sounds[i] = go.AddComponent<AudioSource>();
                 audioSrc.spatialBlend = 1f; audioSrc.playOnAwake = false;
                 audioSrc.clip = PopClip();
             }
             popFx.transform.position = at;
             popFx.Emit(40);
             audioSrc.transform.position = at;
-            audioSrc.pitch = 0.9f + (float)rng.NextDouble() * 0.3f;
+            audioSrc.pitch = (i==0 ? .86f : 1.12f) + (float)rng.NextDouble()*.06f;
             audioSrc.Play();
         }
 

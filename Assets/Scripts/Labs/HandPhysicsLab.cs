@@ -28,9 +28,7 @@ namespace Formosa.MR.Labs
         {
             zone = new Vector3(0.21f * SideSign, 0.001f, 0.06f);
             zoneT = Part(PrimitiveType.Cube, zone, new Vector3(ZoneHalf * 2, 0.002f, ZoneHalf * 2), Palette.Teal, true).transform;
-            foreach (var dx in new[] { -1f, 1f })
-                foreach (var dz in new[] { -1f, 1f })
-                    Part(PrimitiveType.Cube, zone + new Vector3(dx * ZoneHalf, 0.002f, dz * ZoneHalf), new Vector3(0.02f, 0.003f, 0.02f), Palette.Teal);
+            Fx.Ring(zoneT, true);
         }
 
         protected override void Next()
@@ -44,6 +42,7 @@ namespace Formosa.MR.Labs
         {
             var go = Fx.Make(PrimitiveType.Cube, root, Vector3.zero, Vector3.one * Size, Palette.Pieces[spawned++ % Palette.Pieces.Length], true);
             go.name = "Block";
+            SoundingPart.Attach(go,PrimitiveType.Cube,SurfaceAudio.Sound.Wood);
             // away from the zone, on the other half of the table
             go.transform.localPosition = new Vector3(Rand(-0.2f, 0.02f) * SideSign, Size * 0.5f + 0.01f, Rand(-0.1f, 0.1f));
             go.transform.localRotation = Quaternion.Euler(0, Rand(0, 90), 0);

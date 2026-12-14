@@ -114,6 +114,17 @@ public class RehabSessionTests
     }
 
     [Test]
+    public void StandingEquipmentRequiresExplicitSupportConfirmation()
+    {
+        Pair(1); Cmd(1, Subject); scene.IsCalibrated = true;
+        Cmd(1, "{\"type\":\"task.start\",\"taskKind\":\"equipment\",\"mode\":\"stand\"}");
+        Assert.AreEqual("support_required", LastAs<AckMessage>(1).error);
+        Cmd(1, "{\"type\":\"task.start\",\"taskKind\":\"equipment\",\"mode\":\"stand\",\"supportConfirmed\":true}");
+        Assert.IsTrue(LastAs<AckMessage>(1).ok);
+        Assert.AreEqual("equipment", scene.Kind);
+    }
+
+    [Test]
     public void TaskStart_RequiresSubjectAndCalibration()
     {
         Pair(1);

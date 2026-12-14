@@ -28,11 +28,12 @@ namespace Formosa.MR.Rehabilitation
         public TableDetector detector;         // automatic table search (MRUK scene / depth)
         public BubbleGame bubbles;             // Adaptive Bubble Lab
         public Fx fx;                          // success / contact feedback, fingertip shadows
-        public bool autoSurface = true;        // keep the virtual table top on the real one (SurfaceRefiner)
+        public bool autoSurface = true;        // fingertip refinement only while reviewing an automatic scan
 
         Lab lab;
         public Lab ActiveLab => lab;
         public readonly SurfaceRefiner Refiner = new SurfaceRefiner();
+        public string TrainingSide => labSide;
         int labReps = 12; string labSide = "right", labMode = "";
 
         public IHandSource Hands { get; set; }
@@ -69,6 +70,20 @@ namespace Formosa.MR.Rehabilitation
         readonly Dictionary<int, string> objectKinds = new Dictionary<int, string>();
         int nextObjectId = 1;
         Pose adjustBase;
+        public int HeightOffsetMm { get; private set; }
+        int confirmedOffset;
+        bool lockedHeight;
+        Vector3 confirmedScale;
+
+        public void SetHeightOffset(int mm)
+        {
+            if (TaskState != "idle" || !tableVisual || !tableVisual.activeSelf ||
+                (Calibrator.Stage != "review" && !calibrated)) return;
+            int next = Mathf.Clamp(mm,-50,50);
+            AdjustCalibration(0,(next-HeightOffsetMm)*.001f,0,0);
+            HeightOffsetMm = next;
+
+        }
         bool calibrated;
         GrabParams grab = new GrabParams();
         public readonly HandGrabber[] Grabbers = { new HandGrabber(Side.Left), new HandGrabber(Side.Right) };
@@ -78,7 +93,7 @@ namespace Formosa.MR.Rehabilitation
         float fps = 72f, hitFlash;
         Vector3 baseGravity = new Vector3(0, -9.81f, 0);
         readonly System.Random rng = new System.Random();
-        Transform[] pushers = new Transform[2];
+        readonly HandContactRig[] pushers = new HandContactRig[2];
 
         public bool IsCalibrated => calibrated;
 
@@ -95,7 +110,7 @@ namespace Formosa.MR.Rehabilitation
             ApplyPhysics(physics);
             if (tableVisual) tableVisual.SetActive(false);
             if (target) target.gameObject.SetActive(false);
-            for (int i = 0; i < 2; i++) pushers[i] = CreatePusher(i == 0 ? "LeftPalmPusher" : "RightPalmPusher");
+            for (int i = 0; i < 2; i++) pushers[i] = new HandContactRig(transform,(Side)i);
             if (detector) detector.OnResult = OnDetected;
             var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.name = "HighlightRing";
@@ -113,16 +128,6 @@ namespace Formosa.MR.Rehabilitation
             }
         }
 
-        Transform CreatePusher(string name)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
-            var col = go.AddComponent<SphereCollider>(); col.radius = 0.035f;
-            var rb = go.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.Interpolate;
-            go.SetActive(false);
-            return go.transform;
-        }
-
         void Update()
         {
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(Time.unscaledDeltaTime, 1e-4f), 0.05f);
@@ -131,17 +136,14 @@ namespace Formosa.MR.Rehabilitation
                 if (Calibrator.Stage == "waiting_for_hands" || Calibrator.Stage == "sampling")
                 {
                     Calibrator.Tick(Hands, Time.deltaTime);
-                    if (Calibrator.Stage == "review") ShowTablePose(Calibrator.Result, Calibrator.Size);
-                }
-                for (int i = 0; i < 2; i++)
-                {
-                    // an open hand pushes objects; a closing hand (about to grab) must not shove them away
-                    bool ok = Hands.TryGetHand((Side)i, out var h) && h.pinch < 0.4f && h.grip < 0.4f && Grabbers[i].Held == null;
-                    pushers[i].gameObject.SetActive(ok);
-                    if (ok) pushers[i].GetComponent<Rigidbody>().MovePosition(h.palm);
+                    if (Calibrator.Stage == "review")
+                    {
+                        ShowTablePose(Calibrator.Result, Calibrator.Size);
+                        if (display) display.ShowInstruction("請核對桌面高度", 4);
+                    }
                 }
             }
-            if (autoSurface && calibrated && Calibrator.Stage == "done" || autoSurface && calibrated && Calibrator.Stage == "none") RefineSurface(Time.deltaTime);
+            if (Calibrator.Stage == "review") RefineSurface(Time.deltaTime);
             TickTask(Time.deltaTime);
             TickAssist(Time.time, Time.deltaTime);
         }
@@ -149,16 +151,28 @@ namespace Formosa.MR.Rehabilitation
         /// <summary>Applies the fingertip-contact height correction (also callable from tests).</summary>
         public float RefineSurface(float dt)
         {
+            // A confirmed pose is immutable until another explicit calibration.
+            if (!autoSurface || lockedHeight || Calibrator.Stage != "review" ||
+                Calibrator.Mode != "auto" || TaskState != "idle") return 0;
             var vs = tableVisual ? tableVisual.transform.localScale : Vector3.one;
             float shift = Refiner.Step(Hands, tableAnchor, new Vector2(vs.x * DefaultTableSize.x, vs.z * DefaultTableSize.y), dt);
-            if (shift != 0) { tableAnchor.position += tableAnchor.up * shift; adjustBase = new Pose(tableAnchor.position, tableAnchor.rotation); }
+            if (shift != 0) tableAnchor.position += tableAnchor.up * shift;
             return shift;
         }
 
         void FixedUpdate()
         {
-            if (Hands == null) return;
-            foreach (var g in Grabbers) g.Step(Hands, grab, Time.fixedDeltaTime);
+            var equipment = lab as PhysicalLab;
+            bool sandbox = equipment != null && equipment.State != "idle";
+            for (int i=0;i<2;i++)
+            {
+                if (!sandbox && Hands!=null) Grabbers[i].Step(Hands,grab,Time.fixedDeltaTime);
+                else Grabbers[i].Release();
+                if (Hands!=null && Hands.TryGetHand((Side)i,out var sample))
+                    pushers[i].Move(sample,Time.fixedDeltaTime);
+                else pushers[i].Disable();
+            }
+            if (sandbox) equipment.PhysicsStep(Time.fixedDeltaTime, pushers);
         }
 
         // ------------------------------------------------------------ grabbing
@@ -175,8 +189,7 @@ namespace Formosa.MR.Rehabilitation
 
         void IgnorePusher(HandGrabber g, Rigidbody rb, bool ignore)
         {
-            var pc = pushers[(int)g.side].GetComponent<Collider>();
-            foreach (var c in rb.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(pc, c, ignore);
+            pushers[(int)g.side].Ignore(rb,ignore);
         }
 
         int IdOf(Rigidbody rb)
@@ -208,11 +221,12 @@ namespace Formosa.MR.Rehabilitation
         /// <summary>Called by the detector (or tests) when the automatic search ends.</summary>
         public void OnDetected(TableDetection.Result? r, string reason)
         {
+            if (Calibrator.Stage != "detecting") return;
             if (r.HasValue)
             {
                 Calibrator.AcceptDetected(r.Value.pose, r.Value.size, r.Value.quality, r.Value.source);
                 if (Calibrator.Stage == "review") ShowTablePose(Calibrator.Result, Calibrator.Size);
-                if (display) display.ShowInstruction("已找到桌面，等待治療師確認", 4);
+                if (display) display.ShowInstruction("請核對桌面高度", 4);
             }
             else
             {
@@ -223,7 +237,9 @@ namespace Formosa.MR.Rehabilitation
 
         void ShowTablePose(Pose p, Vector2 size)
         {
-            adjustBase = p;
+            HeightOffsetMm = 0;
+            lockedHeight = false;
+            Refiner.Reset();
             tableAnchor.SetPositionAndRotation(p.position, p.rotation);
             if (tableVisual)
             {
@@ -235,6 +251,8 @@ namespace Formosa.MR.Rehabilitation
         public void AdjustCalibration(float dx, float dy, float dz, float yawDeg)
         {
             if (!tableVisual || !tableVisual.activeSelf) return;
+            lockedHeight = true;
+            Refiner.Reset();
             // dx/dz are in the table's own frame (right / away from the patient)
             tableAnchor.position += tableAnchor.right * dx + Vector3.up * dy + tableAnchor.forward * dz;
             tableAnchor.rotation = Quaternion.AngleAxis(yawDeg, Vector3.up) * tableAnchor.rotation;
@@ -244,8 +262,14 @@ namespace Formosa.MR.Rehabilitation
         {
             error = null;
             if (Calibrator.Stage != "review" && !(calibrated && tableVisual.activeSelf)) { error = "nothing_to_confirm"; return false; }
+            if (Calibrator.Stage is "detecting" or "waiting_for_hands" or "sampling")
+            { error = "nothing_to_confirm"; return false; }
             Calibrator.Confirm();
             calibrated = true;
+            lockedHeight = true;
+            Refiner.Reset();
+            confirmedOffset = HeightOffsetMm;
+            confirmedScale = tableVisual.transform.localScale;
             adjustBase = new Pose(tableAnchor.position, tableAnchor.rotation);
             if (display) display.ShowInstruction("桌面校準完成", 3);
             return true;
@@ -254,7 +278,14 @@ namespace Formosa.MR.Rehabilitation
         public void CancelCalibration()
         {
             Calibrator.Cancel();
-            if (calibrated) tableAnchor.SetPositionAndRotation(adjustBase.position, adjustBase.rotation);
+            Refiner.Reset();
+            lockedHeight = true;
+            if (calibrated)
+            {
+                tableAnchor.SetPositionAndRotation(adjustBase.position, adjustBase.rotation);
+                tableVisual.transform.localScale = confirmedScale;
+                HeightOffsetMm = confirmedOffset;
+            }
             else if (tableVisual) tableVisual.SetActive(false);
             if (display) display.ClearInstruction();
         }
@@ -280,11 +311,14 @@ namespace Formosa.MR.Rehabilitation
             go.transform.SetParent(objectsRoot, true);
             float size = 0.05f * physics.objectScale;
             go.transform.localScale = type == PrimitiveType.Cylinder ? new Vector3(size, size * 0.5f, size) : Vector3.one * size;
+            RoundedParts.Apply(go, type);
             go.transform.SetPositionAndRotation(tableAnchor.TransformPoint(new Vector3(x, size * 0.5f + 0.02f, z)), tableAnchor.rotation);
             if (objectMaterials != null && objectMaterials.Length > 0) go.GetComponent<Renderer>().sharedMaterial = objectMaterials[(id - 1) % objectMaterials.Length];
             go.GetComponent<Collider>().sharedMaterial = physicsMaterial;
             var rb = go.AddComponent<Rigidbody>();
             ApplyTo(rb);
+            SoundingPart.Attach(go,type,type==PrimitiveType.Cube ? SurfaceAudio.Sound.Wood :
+                type==PrimitiveType.Cylinder ? SurfaceAudio.Sound.Metal : SurfaceAudio.Sound.Polymer);
             objects[id] = rb; objectKinds[id] = kind;
             Fx.Shadow(go.transform, size * 1.5f);
             return id;
@@ -335,8 +369,15 @@ namespace Formosa.MR.Rehabilitation
         {
             error = null;
             if (TaskState != "idle") { error = "task_active"; return false; }
+            if (Calibrator.Stage is "detecting" or "waiting_for_hands" or "sampling" or "review")
+            {
+                if (!calibrated) { error="calibration_required"; return false; }
+                CancelCalibration();
+            }
             SetTrunkBaseline();   // seated posture at the start of the set
             Trunk.ResetEvents();
+            if(kind=="equipment" && System.Array.IndexOf(EquipmentLab.Modes,labMode)<0)
+            { error="bad_mode"; return false; }
             if (LabCatalog.IsLab(kind))
             {
                 if (!tableVisual || !tableVisual.activeSelf) { error = "calibration_required"; return false; }
@@ -366,7 +407,8 @@ namespace Formosa.MR.Rehabilitation
                 bubbles.Hands = Hands; bubbles.table = tableAnchor;
                 TaskKind = "bubbles";
                 if (!bubbles.StartSet()) { error = "no_allowed_cells"; return false; }
-                if (display) display.ShowInstruction("請伸手碰破泡泡", 4);
+                if (display) display.ShowInstruction(bubbles.Both ? "左手碰藍色，右手碰橘色" :
+                    bubbles.Settings.hand=="left" ? "左手碰藍色泡泡" : "右手碰橘色泡泡",4);
                 return true;
             }
             TaskKind = "touch";
@@ -391,6 +433,8 @@ namespace Formosa.MR.Rehabilitation
         public void ResumeTask()
         {
             if (TaskState != "paused") return;
+            if (Calibrator.Stage is "detecting" or "waiting_for_hands" or "sampling" or "review")
+                CancelCalibration();
             if (TaskKind == "bubbles") bubbles.Resume();
             else if (lab != null && TaskKind == lab.Kind) lab.Resume();
             else { touchState = "running"; if (target) target.gameObject.SetActive(true); }
@@ -434,7 +478,7 @@ namespace Formosa.MR.Rehabilitation
                     ? (targetIndex + 1 + rng.Next(TargetPoints.Count - 1)) % TargetPoints.Count
                     : (targetIndex + 1) % TargetPoints.Count;
                 var tp = TargetPoints[targetIndex];
-                target.position = tableAnchor.TransformPoint(new Vector3(tp.x, 0.003f, tp.y));
+                target.position = tableAnchor.TransformPoint(new Vector3(tp.x, 0.004f, tp.y));
                 target.rotation = tableAnchor.rotation;
                 target.gameObject.SetActive(true);
                 return;
@@ -443,7 +487,7 @@ namespace Formosa.MR.Rehabilitation
             int guard = 0;
             do
             {
-                local = new Vector3(Mathf.Lerp(ReachX.x, ReachX.y, (float)rng.NextDouble()), 0.003f, Mathf.Lerp(ReachZ.x, ReachZ.y, (float)rng.NextDouble()));
+                local = new Vector3(Mathf.Lerp(ReachX.x, ReachX.y, (float)rng.NextDouble()), 0.004f, Mathf.Lerp(ReachZ.x, ReachZ.y, (float)rng.NextDouble()));
             } while ((new Vector2(local.x - prev.x, local.z - prev.z)).magnitude < 0.12f && ++guard < 20);
             target.position = tableAnchor.TransformPoint(local);
             target.rotation = tableAnchor.rotation;
@@ -671,6 +715,8 @@ namespace Formosa.MR.Rehabilitation
             b.forbidden = forb.ToArray(); b.cooling = cool.ToArray();
             b.shows = bubbles.Shows; b.pops = bubbles.Pops;
             b.current = bubbles.State == "idle" ? -1 : bubbles.Current;
+            b.leftCell=bubbles.LeftCell; b.rightCell=bubbles.RightCell;
+            b.leftPops=bubbles.LeftPops; b.rightPops=bubbles.RightPops;
             b.done = bubbles.Done; b.popped = bubbles.Popped; b.elapsed = bubbles.Elapsed;
             b.lastK = bubbles.LastK; b.lastReward = bubbles.LastReward; b.lastResult = bubbles.LastResult;
             b.epsilon = bubbles.Agent != null ? bubbles.Agent.Epsilon : 0;

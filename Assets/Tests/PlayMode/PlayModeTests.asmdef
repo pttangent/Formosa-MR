@@ -1,0 +1,7 @@
+{
+    "name": "Formosa.PlayModeTests",
+    "references": ["Oculus.Interaction", "Formosa.MR"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

@@ -322,6 +322,73 @@ public class BubbleGameTests
         Assert.AreEqual("idle", game.State);
     }
 
+    [TestCase("table","fixed")]
+    [TestCase("wall","rule")]
+    [TestCase("space","q")]
+    public void PairUsesMatchingHandsAndDoesNotRespawnCompletedSide(string layout,string policy)
+    {
+        game.Configure(new BubbleSettings {hand="both",layout=layout,policy=policy,count=3,centerX=.11f});
+        Assert.AreEqual(4,game.Settings.count);
+        Assert.IsTrue(game.StartSet());
+        var left=game.Position(Side.Left).Value;
+        var right=game.Position(Side.Right).Value;
+        Assert.Less(left.x,.11f);
+        Assert.Greater(right.x,.11f);
+        hands.Set(Side.Left,right);
+        hands.Set(Side.Right,left);
+        game.Advance(.02f);
+        Assert.Zero(game.Done);
+        hands.Set(Side.Left,left);
+        game.Advance(.02f);
+        Assert.AreEqual(1,game.LeftPops);
+        Assert.AreEqual(0,game.RightPops);
+        game.Pause();
+        Assert.IsNull(game.BubblePosition);
+        game.Resume();
+        Assert.IsNull(game.Position(Side.Left));
+        Assert.AreEqual(right,game.Position(Side.Right));
+        hands.Set(Side.Right,right);
+        game.Advance(.02f);
+        game.Advance(.7f);
+        hands.Set(Side.Left,game.Position(Side.Left).Value);
+        hands.Set(Side.Right,game.Position(Side.Right).Value);
+        game.Advance(.02f);
+        Assert.AreEqual(2,game.LeftPops);
+        Assert.AreEqual(2,game.RightPops);
+        Assert.AreEqual(4,game.Pops.Sum());
+        Assert.AreEqual("idle",game.State);
+    }
+
+    [Test]
+    public void PairedPolicyRespectsExcludedCellsAndTimeout()
+    {
+        game.Configure(new BubbleSettings {hand="both",count=4,lifetime=3});
+        game.SetForbidden(Enumerable.Range(0,game.Grid.Count).Except(new[]{0,4}).ToArray());
+        Assert.IsTrue(game.StartSet());
+        Assert.AreEqual(0,game.LeftCell);
+        Assert.AreEqual(4,game.RightCell);
+        game.Advance(3.1f);
+        Assert.AreEqual(2,game.Done);
+        game.Advance(.7f);
+        game.SetForbidden(new[]{game.LeftCell});
+        Assert.AreNotEqual(0,game.LeftCell);
+        game.SetForbidden(Enumerable.Range(0,game.Grid.Count).Except(new[]{4}).ToArray());
+        Assert.AreEqual("idle",game.State);
+        Assert.IsFalse(game.StartSet());
+    }
+
+    [Test]
+    public void LittleFingerSegmentCanPopWithoutPalmOrIndexContact()
+    {
+        game.Configure(new BubbleSettings{hand="left"});
+        game.StartSet();
+        var c=game.Position(Side.Left).Value;
+        hands.Set(Side.Left,new HandSample {palm=c-Vector3.forward*.12f,
+            little=new FingerChain(c-Vector3.forward*.08f,c-Vector3.forward*.042f,c-Vector3.forward*.02f,c)});
+        game.Advance(.02f);
+        Assert.AreEqual(1,game.LeftPops);
+    }
+
     [Test]
     public void WrongHand_DoesNotPop()
     {

@@ -45,7 +45,7 @@ namespace Formosa.MR.HandPhysics
 
         Vector3 localPos; Quaternion localRot;
         bool hadGravity;
-        readonly Collider[] hits = new Collider[16];
+        readonly Collider[] hits = new Collider[80];
         const float MaxSpeed = 3f, MaxAngular = 20f;
 
         public HandGrabber(Side side) { this.side = side; }

@@ -1,6 +1,7 @@
 using Formosa.MR.RemoteControl;
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
+using Formosa.MR.AdaptiveBubble;
 
 namespace Formosa.MR.Rehabilitation
 {
@@ -10,16 +11,19 @@ namespace Formosa.MR.Rehabilitation
     /// </summary>
     public sealed class PatientDisplay : MonoBehaviour
     {
-        public Transform head;
+        public Transform head, stand;
+        public BubbleGame bubbles;
+        [System.NonSerialized] public bool menuVisible;
+        Canvas signCanvas;
         [Tooltip("Once the table is calibrated the panel becomes a low sign at the table's far edge: visible while looking at the table, never between the eyes and the work area.")]
         public Transform table;
         public GameObject tableVisual;
         public RectTransform anchorPanel;          // the panel placed at the sign position (instruction panel)
         public float tableScale = 0.0006f, headScale = 0.001f;
-        public float signHeight = 0.14f, signBehind = 0.05f;
-        public Text instructionText;
+        public float signHeight = 0.14f, signBehind = 0.01f;
+        public TMP_Text instructionText;
         public GameObject instructionPanel;
-        public Text statusText;
+        public TMP_Text statusText;
         public GameObject statusPill;
         public float distance = 0.9f;
 
@@ -80,15 +84,50 @@ namespace Formosa.MR.Rehabilitation
             return new Pose(p - rot * off, rot);
         }
 
+        public bool CoversBubble(Pose sign, Vector3 center, float radius)
+        {
+            var inv = Quaternion.Inverse(sign.rotation);
+            var ray = inv*(center-head.position);
+            var panel = inv*(sign.position-head.position);
+            if (ray.z <= 0 || panel.z <= 0) return false;
+            float scale = ray.z/panel.z;
+            return Mathf.Abs(ray.x-panel.x*scale) < .192f*scale+radius+.02f &&
+                   Mathf.Abs(ray.y-panel.y*scale) < .072f*scale+radius+.02f;
+        }
+
+        public void Arrange()
+        {
+            if (!signCanvas) signCanvas = GetComponent<Canvas>();
+            bool show = !menuVisible;
+            if (OnTable && bubbles)
+                for (int i=0;i<2;i++)
+                    if (bubbles.Position((HandTracking.Side)i) is Vector3 center &&
+                        CoversBubble(TableSignPose(),center,bubbles.Settings.diameter*.5f)) show=false;
+            if (stand)
+            {
+                stand.gameObject.SetActive(show && OnTable && CurrentInstruction.Length>0);
+                if (stand.gameObject.activeSelf)
+                {
+                    stand.localScale = Vector3.one*.001f;
+                    stand.SetPositionAndRotation(TableSignPose().position-table.up*signHeight,table.rotation);
+                }
+            }
+            if (signCanvas) signCanvas.enabled = show;
+            if (statusPill) statusPill.SetActive(show && paired);
+            // Mesh boards are independent of the canvas.
+            if (instructionPanel) instructionPanel.SetActive(show && CurrentInstruction.Length>0);
+        }
+
         void LateUpdate()
         {
             if (hideAt > 0 && Time.time >= hideAt) ClearInstruction();
             if (!head) return;
+            Arrange();
             if (OnTable)
             {
                 var sign = TableSignPose();
                 transform.localScale = Vector3.one * tableScale;
-                transform.SetPositionAndRotation(Vector3.Lerp(transform.position, sign.position, Time.deltaTime * 4f), Quaternion.Slerp(transform.rotation, sign.rotation, Time.deltaTime * 4f));
+                transform.SetPositionAndRotation(sign.position, sign.rotation);
                 return;
             }
             transform.localScale = Vector3.one * headScale;

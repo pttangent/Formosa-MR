@@ -32,7 +32,9 @@ namespace Formosa.MR.Labs
             halo = Part(PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.12f, 0.001f, 0.12f), Palette.Orange, true).transform;
             puck = Part(PrimitiveType.Cylinder, Vector3.zero, PuckScale, Palette.Orange).transform;
             goal = Part(PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.09f, 0.002f, 0.09f), Palette.Teal, true).transform;
-            for (int i = 0; i < dots.Length; i++) dots[i] = Part(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.01f, Palette.Sand, true).transform;
+            puck.GetComponent<SoundingPart>().sliding=true;
+            Fx.Ring(halo); Fx.Ring(goal);
+            for (int i = 0; i < dots.Length; i++) dots[i] = Part(PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.012f, Palette.Cream).transform;
         }
 
         protected override void Next()
@@ -49,9 +51,9 @@ namespace Formosa.MR.Labs
                 {
                     targetIndex = ctx.targetOrder == "random" && ctx.targets.Count > 1 ? (targetIndex + 1 + rng.Next(ctx.targets.Count - 1)) % ctx.targets.Count : (targetIndex + 1) % ctx.targets.Count;
                     var p = ctx.targets[targetIndex];
-                    discLocal = new Vector3(p.x, 0.002f, p.y);
+                    discLocal = new Vector3(p.x, DiscScale.y, p.y);
                 }
-                else discLocal = new Vector3(Rand(-0.22f, 0.22f), 0.002f, Rand(-0.1f, 0.15f));
+                else discLocal = new Vector3(Rand(-0.22f, 0.22f), DiscScale.y, Rand(-0.1f, 0.15f));
                 disc.localPosition = discLocal; halo.localPosition = discLocal + Vector3.up * 0.001f;
                 Say("用手指碰觸桌上的橘色圓點");
                 Step = "tap";
@@ -60,12 +62,12 @@ namespace Formosa.MR.Labs
             {
                 // across the body toward the trained side, 18–30 cm
                 float s = SideSign;
-                puckStart = new Vector3(Rand(-0.18f, -0.05f) * s, 0.004f, Rand(-0.1f, 0.0f));
+                puckStart = new Vector3(Rand(-0.18f, -0.05f) * s, PuckScale.y, Rand(-0.1f, 0.0f));
                 goalLocal = puckStart + new Vector3(Rand(0.18f, 0.3f) * s, 0, Rand(0.02f, 0.14f));
                 goalLocal.x = Mathf.Clamp(goalLocal.x, -0.3f, 0.3f); goalLocal.z = Mathf.Clamp(goalLocal.z, -0.12f, 0.2f); goalLocal.y = 0.002f;
                 puck.localPosition = puckStart; goal.localPosition = goalLocal;
                 for (int i = 0; i < dots.Length; i++) dots[i].localPosition = Vector3.Lerp(puckStart, goalLocal, (i + 1f) / (dots.Length + 1f)) + Vector3.up * 0.003f;
-                Say("手指壓著桌面，把圓盤推到綠圈裡");
+                Say("按住圓盤，推進綠圈");
                 Step = "slide";
             }
         }
@@ -87,6 +89,7 @@ namespace Formosa.MR.Labs
                 float k = Mathf.Clamp01(1f - near / 0.2f);
                 halo.localScale = new Vector3(0.12f + 0.06f * k, 0.001f, 0.12f + 0.06f * k);
                 Pulse(disc, DiscScale, 0.06f + 0.1f * k);
+                disc.localPosition = discLocal + Vector3.up * (disc.localScale.y - DiscScale.y);
                 return;
             }
             bool touching = false;

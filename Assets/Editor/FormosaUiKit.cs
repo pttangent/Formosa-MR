@@ -1,12 +1,15 @@
-using System.IO;
+using TMPro;
+using Oculus.Interaction;
+using Oculus.Interaction.Surfaces;
+
 using Formosa.MR.Rehabilitation;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
+
 
 /// <summary>
-/// World-space uGUI in the Formosa Sport Companion language (docs/formosa-design-language.md): warm cream surfaces,
-/// orange pill buttons with a solid "lip" (hard drop, never blurred), small orange kicker titles, heavy rounded type.
+/// Solid mesh controls with SDF labels in the Formosa Sport Companion language (docs/formosa-design-language.md): warm cream surfaces,
+/// orange buttons with a solid "lip" (hard drop, never blurred), small orange kicker titles, heavy rounded type.
 /// Canvas units are millimetres at scale 0.001.
 /// </summary>
 public static class FormosaUiKit
@@ -15,8 +18,8 @@ public static class FormosaUiKit
     public static readonly Color Accent = Hex("FD8D33"), AccentDrop = Hex("D56B26"), AccentSoft = Hex("FEAA66");
     public static readonly Color Ink = Hex("474747"), Muted = Hex("80756E"), CardDrop = Hex("E8CFBC"), PillDrop = Hex("E0C6B0"), Action = Hex("954900");
 
-    const string Dir = "Assets/UI";
-    static Font font; static Sprite round;
+    public const float PanelRadius = 16, KeyRadius = 10;
+    static Font font;
 
     public static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
 
@@ -31,41 +34,6 @@ public static class FormosaUiKit
         }
     }
 
-    /// <summary>9-sliced rounded rectangle (radius 32 px of a 128 px texture), generated once as an asset.</summary>
-    public static Sprite Round
-    {
-        get
-        {
-            if (round) return round;
-            var path = $"{Dir}/Rounded.png";
-            if (!File.Exists(path))
-            {
-                Directory.CreateDirectory(Dir);
-                const int n = 128, r = 32;
-                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
-                for (int y = 0; y < n; y++)
-                    for (int x = 0; x < n; x++)
-                    {
-                        float cx = Mathf.Clamp(x + 0.5f, r, n - r), cy = Mathf.Clamp(y + 0.5f, r, n - r);
-                        float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
-                        tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(r - d + 0.5f)));
-                    }
-                File.WriteAllBytes(path, tex.EncodeToPNG());
-                Object.DestroyImmediate(tex);
-                AssetDatabase.ImportAsset(path);
-            }
-            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
-            if (imp.textureType != TextureImporterType.Sprite || imp.spriteBorder != new Vector4(32, 32, 32, 32))
-            {
-                imp.textureType = TextureImporterType.Sprite; imp.spriteImportMode = SpriteImportMode.Single;
-                imp.spriteBorder = new Vector4(32, 32, 32, 32); imp.mipmapEnabled = true; imp.alphaIsTransparency = true;
-                imp.SaveAndReimport();
-            }
-            round = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-            return round;
-        }
-    }
-
     public static RectTransform Rect(string name, Transform parent, Vector2 pos, Vector2 size)
     {
         var go = new GameObject(name, typeof(RectTransform));
@@ -73,46 +41,105 @@ public static class FormosaUiKit
         return r;
     }
 
-    /// <summary>Rounded box; radius in mm (canvas units).</summary>
-    public static Image Box(string name, Transform parent, Vector2 pos, Vector2 size, Color c, float radius = 24)
+    public static RectTransform Badge(string name,Transform parent,Vector2 pos,Vector2 size)
     {
-        var img = Rect(name, parent, pos, size).gameObject.AddComponent<Image>();
-        img.sprite = Round; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 32f / Mathf.Max(radius, 1f);
-        img.color = c; img.raycastTarget = false;
-        return img;
+        var badge = Rect(name,parent,pos,size);
+        badge.localPosition += Vector3.back*7;
+        PanelGeometry.Plate(badge,size,10,8,Card,CardDrop);
+        return badge;
     }
 
-    /// <summary>Card with the Companion hard lip below it.</summary>
-    public static Image LipCard(string name, Transform parent, Vector2 pos, Vector2 size, Color? fill = null, float radius = 24, float lip = 6)
+    public static void Plate(Transform holder, Vector2 size, float radius)
     {
-        Box(name + "Lip", parent, pos + new Vector2(0, -lip), size, CardDrop, radius);
-        return Box(name, parent, pos, size, fill ?? Card, radius);
+        PanelGeometry.Plate(holder,size,radius,18,Page,CardDrop);
     }
 
-    public static Text Label(Transform parent, string text, int size, Vector2 pos, Vector2 box, Color c, TextAnchor align = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Bold)
+    static TMP_FontAsset typeface;
+    static TMP_FontAsset Typeface()
     {
-        var t = Rect("Text", parent, pos, box).gameObject.AddComponent<Text>();
-        t.font = Font; t.fontSize = size; t.fontStyle = style; t.alignment = align; t.color = c; t.text = text; t.raycastTarget = false;
-        t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.lineSpacing = 1.1f;
+        if (typeface) return typeface;
+        const string path = "Assets/Fonts/Companion SDF.asset";
+        typeface = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
+        if (typeface) return typeface;
+        typeface = TMP_FontAsset.CreateFontAsset(Font,90,9,UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
+            2048,2048,AtlasPopulationMode.Dynamic,true);
+        typeface.name = "Companion SDF";
+        AssetDatabase.CreateAsset(typeface,path);
+        AssetDatabase.AddObjectToAsset(typeface.atlasTexture,typeface);
+        AssetDatabase.AddObjectToAsset(typeface.material,typeface);
+        AssetDatabase.SaveAssets();
+        return typeface;
+    }
+
+    public static TMP_Text Label(Transform parent, string text, int size, Vector2 pos, Vector2 box, Color c, TextAnchor align = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Bold)
+    {
+        var rect = Rect("Text",parent,pos,box);
+        rect.localPosition += Vector3.back * .8f;
+        var t = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        t.font = Typeface();
+        t.fontSize = size;
+        t.fontStyle = style == FontStyle.Bold ? FontStyles.Bold : FontStyles.Normal;
+        t.alignment = align == TextAnchor.MiddleLeft ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline;
+        t.color = c; t.text = text; t.raycastTarget = false;
+        t.richText = false;
+        t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = size*.72f;
         return t;
     }
 
-    /// <summary>Orange kicker (small caps-style section title) above a heading.</summary>
+    /// <summary>Section title above a heading.</summary>
     public static void Heading(Transform parent, string kicker, string title, float y, float width)
     {
-        Label(parent, kicker, 12, new Vector2(0, y + 18), new Vector2(width, 18), Accent, TextAnchor.MiddleLeft);
-        Label(parent, title, 24, new Vector2(0, y - 6), new Vector2(width, 32), Ink, TextAnchor.MiddleLeft);
+        Label(parent, kicker, 14, new Vector2(0, y + 16), new Vector2(width, 20), Action, TextAnchor.MiddleLeft);
+        Label(parent, title, 27, new Vector2(0, y - 17), new Vector2(width, 34), Ink, TextAnchor.MiddleLeft).name = "PanelTitle";
     }
 
-    /// <summary>Pill / tile button with lip; primary = orange on white text, secondary = cream with action-brown text.</summary>
-    public static StartMenu.Button Button(StartMenu menu, Transform parent, string action, string title, string sub, Vector2 pos, Vector2 size, bool primary, float radius = 18)
+    static Material lettering;
+    static Material KeyLettering()
     {
-        var lip = Box("Lip_" + action, parent, pos + new Vector2(0, -5), size, primary ? AccentDrop : PillDrop, radius);
-        var face = Box("Btn_" + action, parent, pos, size, primary ? Accent : Page, radius);
+        if (lettering) return lettering;
+        const string file = "Assets/Fonts/Companion Key SDF.mat";
+        lettering = AssetDatabase.LoadAssetAtPath<Material>(file);
+        if (!lettering)
+        {
+            lettering = new Material(Typeface().material);
+            AssetDatabase.CreateAsset(lettering,file);
+        }
+        lettering.SetColor("_OutlineColor",Color.clear);
+        lettering.SetFloat("_OutlineWidth",0f);
+        lettering.SetFloat("_FaceDilate",.11f);
+        lettering.DisableKeyword("OUTLINE_ON");
+        EditorUtility.SetDirty(lettering);
+        return lettering;
+    }
+
+    /// <summary>Moving enamel cap with a separate socket and a fixed SDK selection plane.</summary>
+    public static StartMenu.Button Button(StartMenu menu, Transform parent, string action, string title, string sub, Vector2 pos, Vector2 size, bool primary, float radius = KeyRadius)
+    {
+        var socket = Rect("Socket_"+action,parent,pos,size);
+        socket.localPosition += Vector3.back*5;
+        PanelGeometry.Plate(socket,size+Vector2.one*4,radius+2,6,primary ? AccentDrop : PillDrop,CardDrop);
+        var face = Rect("Cap_"+action,socket,Vector2.zero,size);
+        face.localPosition = Vector3.back*15;
+        var enamel = PanelGeometry.Plate(face,size,radius,16,primary ? Accent : Card,primary ? AccentDrop : PillDrop);
+        var hit = Rect("Poke_"+action,socket,Vector2.zero,size);
+        var plane = hit.gameObject.AddComponent<PlaneSurface>();
+        plane.Facing = PlaneSurface.NormalFacing.Backward;
+        var clip = hit.gameObject.AddComponent<BoundsClipper>();
+        clip.Size = new Vector3(size.x-3,size.y-3,1);
+        var patch = hit.gameObject.AddComponent<ClippedPlaneSurface>();
+        patch.InjectAllClippedPlaneSurface(plane,new[]{clip});
+        var poke = hit.gameObject.AddComponent<PokeInteractable>();
+        poke.InjectAllPokeInteractable(patch);
+        poke.EnterHoverNormal = .16f; poke.ExitHoverNormal = .18f;
+        poke.MinThresholds.Enabled = true;
+        poke.MinThresholds.MinNormal = .012f;
         bool hasSub = !string.IsNullOrEmpty(sub);
-        var label = Label(face.transform, title, size.y >= 80 ? 24 : 18, new Vector2(0, hasSub ? 10 : 0), new Vector2(size.x - 12, 30), primary ? Color.white : Action);
-        if (hasSub) Label(face.transform, sub, 12, new Vector2(0, -18), new Vector2(size.x - 12, 20), primary ? new Color(1, 1, 1, 0.85f) : Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
-        var b = new StartMenu.Button { action = action, rect = face.rectTransform, image = face, label = label, lip = lip.rectTransform, primary = primary };
+        var ink = primary ? Color.white : Action;
+        var label = Label(face,title,size.y >= 80 ? (size.x<150 ? 22 : 25) : 19,new Vector2(0,hasSub ? (size.y >= 80 ? 14 : 10) : 0),new Vector2(size.x-30,32),ink);
+        if (hasSub) Label(face,sub,13,new Vector2(0,size.y >= 80 ? -18 : -14),new Vector2(size.x-28,20),ink,TextAnchor.MiddleCenter,FontStyle.Normal);
+        if (primary)
+            foreach (var text in face.GetComponentsInChildren<TMP_Text>()) text.fontSharedMaterial = KeyLettering();
+        var b = new StartMenu.Button { action = action, rect = face, enamel = enamel, label = label, poke = poke, primary = primary };
         menu.buttons.Add(b);
         return b;
     }

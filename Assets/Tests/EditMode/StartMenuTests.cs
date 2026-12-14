@@ -6,28 +6,25 @@ using UnityEngine;
 
 public class StartMenuTests
 {
-    static readonly List<Rect> Buttons = new List<Rect> { new Rect(-0.1f, -0.05f, 0.08f, 0.1f), new Rect(0.02f, -0.05f, 0.08f, 0.1f) };
-
     [Test]
-    public void Poke_PressesOnlyWhenTheFingertipCrossesTheSurfaceInsideAButton()
+    public void Poke_CapsTravelEightMillimetresToTheSdkPlaneAtEitherScale()
     {
-        var p = new PokeDetector();
-        Vector3?[] Tip(float x, float z) => new Vector3?[] { null, new Vector3(x, 0, z) };
-        Assert.AreEqual(-1, p.Update(0f, Tip(0.06f, 0.10f), Buttons, out var hover)); Assert.AreEqual(-1, hover, "too far to hover");
-        Assert.AreEqual(-1, p.Update(0.1f, Tip(0.06f, 0.04f), Buttons, out hover)); Assert.AreEqual(1, hover);
-        Assert.AreEqual(1, p.Update(0.2f, Tip(0.06f, 0.0f), Buttons, out _), "tip crossed the surface over button 1");
-        Assert.AreEqual(-1, p.Update(0.3f, Tip(0.06f, -0.01f), Buttons, out _), "no repeat while pushed in");
-        // pull back and press again before the cooldown: ignored; after it: pressed
-        p.Update(0.4f, Tip(0.06f, 0.05f), Buttons, out _);
-        Assert.AreEqual(-1, p.Update(0.5f, Tip(0.06f, 0.0f), Buttons, out _));
-        p.Update(1.0f, Tip(-0.06f, 0.05f), Buttons, out _);
-        Assert.AreEqual(0, p.Update(1.3f, Tip(-0.06f, 0.0f), Buttons, out _));
-        // arriving from behind the panel, or beside a button, is not a press
-        var q = new PokeDetector();
-        q.Update(0f, Tip(0.06f, -0.03f), Buttons, out _);
-        Assert.AreEqual(-1, q.Update(0.1f, Tip(0.06f, 0.0f), Buttons, out _));
-        q.Update(1f, Tip(0.5f, 0.05f), Buttons, out _);
-        Assert.AreEqual(-1, q.Update(1.1f, Tip(0.5f, 0.0f), Buttons, out _));
+        UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/MRRehabilitation.unity");
+        var menu = Object.FindFirstObjectByType<StartMenu>();
+        foreach (float scale in new[]{menu.freeScale,menu.dockScale})
+        {
+            menu.transform.localScale = Vector3.one*scale;
+            foreach (var button in menu.buttons)
+            {
+                button.Position(scale,0);
+                var rest = button.rect.position;
+                button.Position(scale,.02f);
+                Assert.Less(Vector3.Distance(rest+menu.transform.forward*.008f,button.rect.position),.00001f);
+                Assert.Less(Vector3.Distance(button.poke.transform.position,button.rect.position),.00001f);
+                Assert.AreEqual(2048,button.label.font.atlasWidth);
+                Assert.Greater(button.enamel.GetComponent<MeshFilter>().sharedMesh.bounds.size.z,14);
+            }
+        }
     }
 
     [Test]

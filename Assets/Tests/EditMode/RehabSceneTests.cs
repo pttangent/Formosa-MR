@@ -141,6 +141,49 @@ public class RehabSceneControllerTests
         Assert.AreEqual(0.08f, applied.targetRadius, 1e-4);
     }
 
+    [TestCase(0)]
+    [TestCase(8)]
+    public void ConfirmedHeightIgnoresFingertipsAndLateScans(int offset)
+    {
+        void Scan()
+        {
+            ctrl.Calibrator.Begin("auto",new Pose(ctrl.head.position,Quaternion.identity));
+            ctrl.OnDetected(new TableDetection.Result{ pose=new Pose(new Vector3(0,.75f,.45f),Quaternion.identity),
+                size=new Vector2(.9f,.6f),source="scene",quality=1 },null);
+        }
+        void RestHand()
+        {
+            hands.Set(Side.Left,new HandSample {palm=ctrl.tableAnchor.TransformPoint(0,.045f,0),
+                indexTip=ctrl.tableAnchor.TransformPoint(.05f,.028f,0)});
+            for(int i=0;i<SurfaceRefiner.Window+4;i++) ctrl.RefineSurface(.02f);
+        }
+        Scan();
+        RestHand();
+        Assert.AreEqual(.77f,ctrl.tableAnchor.position.y,.0001f);
+        if(offset!=0) ctrl.SetHeightOffset(offset);
+        Assert.IsTrue(ctrl.ConfirmCalibration(out _));
+        var saved=ctrl.tableAnchor.position;
+        RestHand();
+        ctrl.StartTask();
+        RestHand();
+        ctrl.PauseTask();
+        RestHand();
+        ctrl.ResumeTask();
+        RestHand();
+        ctrl.StopTask();
+        RestHand();
+        Assert.AreEqual(saved,ctrl.tableAnchor.position);
+        Scan();
+        RestHand();
+        ctrl.CancelCalibration();
+        ctrl.OnDetected(new TableDetection.Result{pose=new Pose(Vector3.zero,Quaternion.identity)},null);
+        RestHand();
+        Assert.AreEqual(saved,ctrl.tableAnchor.position);
+        ctrl.SetHeightOffset(0);
+        RestHand();
+        Assert.AreEqual(.77f,ctrl.tableAnchor.position.y,.0001f);
+    }
+
     [Test]
     public void TouchTask_CountsPalmOnTarget()
     {

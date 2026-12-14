@@ -78,20 +78,20 @@ Web → scene: `{"id":"c1","type":"…", …}`; every command except `pair` / `p
 | `instruction.clear` | | |
 | `task.start` | `taskKind` = touch / bubbles | needs subject (id, sex, age) + confirmed calibration |
 | `task.pause` / `task.resume` / `task.stop` | | |
-| `bubble.settings` | `bubble{layout, grid, policy, reward, learning, epsilon, diameter, lifetime, count, hand, width, height, depth, near, baseHeight}` | not while a set runs; changing layout/grid resets the maps; ack carries applied values |
+| `bubble.settings` | `bubble{layout, grid, policy, reward, learning, epsilon, diameter, lifetime, count, hand, width, height, depth, centerX, midlineOffset, near, baseHeight}` | not while a set runs; changing layout/grid resets the maps; ack carries applied values |
 | `bubble.cells` | `cells[]` forbidden cell indices | index = (z·ny + y)·nx + x |
 | `bubble.next` | `cell` | therapist picks the next bubble (no learning on that step) |
 | `bubble.reset_q` | | clears this subject's Q-table for the current layout/grid/mode |
 | `view.set` | `source` = off / headset / virtual | headset: MediaProjection of the composited view (passthrough + virtual), 1280×720 JPEG @10 fps, needs a one-time consent tap in the headset; virtual: 640×360 @5 fps preview camera |
 
 Scene → web `state` (5 Hz, paired connections only): role, subject, calibration stage/progress/quality,
-table pose/size/source, task/time/touches, grab params + grab counts + held object per hand, view + viewStatus, `targets`, `targetOrder`, `targetIndex`, `highlight`, `reach` (origin + sectors), `trunk` (offset, over, events), `layouts`, `taskKind`, `bubble` (settings, grid dims, forbidden/cooling cells, per-cell shows/pops/meanK/qmax, current cell, last result/K/reward, ε), hand tracking L/R, fps, battery, instruction, physics, objects (table-local).
+table pose/size/source, task/time/touches, grab params + grab counts + held object per hand, view + viewStatus, `targets`, `targetOrder`, `targetIndex`, `highlight`, `reach` (origin + sectors), `trunk` (offset, over, events), `layouts`, `taskKind`, `bubble` (settings, grid dims, forbidden/cooling cells, per-cell shows/pops/meanK/qmax, current cell, leftCell/rightCell, leftPops/rightPops, last result/K/reward, ε), hand tracking L/R, fps, battery, instruction, physics, objects (table-local).
 
 ## Session record
 
 `<persistentDataPath>/sessions/<yyyyMMdd-HHmmss>_<subjectId>.jsonl` on the headset — first line the subject,
 then timestamped `calibration`, `task.start/pause/resume/stop` (touches, seconds), `physics`, `instruction`,
-`scene.reset`, `controller`, `grab` / `release` (hand, object, pinch|grip), `grab.params`, `bubble` (cell, x/y/z, result, K, m1–m4, seconds, path, peak speed, reward, policy), `bubble.settings`, `bubble.cells` events. Q-tables per subject: `<persistentDataPath>/qtables/<subject>_<layout>_<grid>_<mode>.json`. Nothing is written before a subject is entered. Raw hand skeleton data is not stored or streamed.
+`scene.reset`, `controller`, `grab` / `release` (hand, object, pinch|grip), `grab.params`, `bubble` (hand, cell, x/y/z, result, K, m1–m4, seconds, path, peak speed, reward, policy), `bubble.settings`, `bubble.cells` events. Q-tables per subject: `<persistentDataPath>/qtables/<subject>_<layout>_<grid>_<mode>.json`. Nothing is written before a subject is entered. Raw hand skeleton data is not stored or streamed.
 
 ## Not done yet
 
@@ -108,11 +108,33 @@ then timestamped `calibration`, `task.start/pause/resume/stop` (touches, seconds
 |---|---|---|---|
 | `physics` | Hand Physics Lab 推動與搬運 | open-hand push, grasp & carry rigid blocks into the green zone | `""` \| `stack` |
 | `mechanical` | Mechanical Lab 按鈕・旋鈕・拉桿 | fingertip press (12 mm travel), pinch + forearm rotation to a mark, pull a lever toward the body | `""` (in turn) \| `button` \| `knob` \| `lever` |
-| `assembly` | Assembly Lab 捏取與組裝 | pinch a peg, carry, release over the same-colour hole | `""` \| `any` |
+| `assembly` | Assembly Lab 捏取與組裝 | guide the peg into a bore to within 5 mm of its floor, release and let it settle for 200 ms | `""` \| `any` |
 | `tabletop` | Tabletop Lab 桌面接觸與滑動 | fingertip contact taps (therapist targets if set) and sliding a puck along the table | `""` \| `tap` \| `slide` |
+| `equipment` | 復健器材庫 | one hand-fitted device per set | `ladder` \| `wheel` \| `tower` \| `bike` \| `box` \| `turn` \| `stand` |
 | `bubbles` | Adaptive Bubble Lab | see docs/adaptive-bubble-lab.md | — |
 | `touch` | Tabletop touch targets with trunk monitoring | palm/fingertip touches | — |
 
-`reps` (1–200, default 12) ends the set; `side` places devices/zones toward the trained side. State carries
+`reps` (1–200, default 12) ends a scripted set; `side` places devices/zones toward the trained side. State carries
 `lab {kind,title,step,prompt,successes,misses,goal,seconds,surfaceShift}`. Strict trunk mode makes a compensated
 success count as a miss. Layout and feedback rules: docs/spatial-design-guidelines.md; look: docs/formosa-design-language.md.
+
+
+## Physical insertion
+
+Each peg is a free rigid body. The socket wall and floor are solid. There is no snap, ejection, board refill or automatic end at the suggested repetition count. An accurately aligned drop can fall in under gravity but does not count as hand-guided insertion. Matching mode records a wrong insertion as a miss, leaving that peg in place. Pull it out to try again. Use `task.stop` to finish.
+
+## Equipment
+
+`{"type":"task.start","taskKind":"equipment","mode":"box","reps":12}` starts in `lab.step=fit`. Both hands must be open and tracked for one continuous second. The headset estimates each hand's scale from wrist-to-middle-tip length and index-to-little knuckle span. Grip diameters follow the corresponding hand. The device uses the mean scale, bounded to 75–120%. Sizing stays fixed until the set ends and does not write to the tabletop calibration.
+
+Equipment is a continuous physics sandbox. Both hands can touch any moving part. Hand colours are visual references only. Neither `side` nor a bilateral timing check locks a joint. A count is an observation of a change of resting rung or peg, a net wheel or crank revolution, a traverse to the opposite rail end, 45 degrees of spindle travel, or a spring pad depression. Counts do not drive the mechanism. `reps` is informational for equipment. Send `task.stop` explicitly before remotely starting another device. Standing targets require `supportConfirmed:true` after a therapist confirms physical support. No virtual mechanism provides load-bearing support or physical resistance.
+
+In local training, a clap opens the current category with live 3D previews. Selecting another device uses the existing hand scale and table pose. Release the current device before switching. Re-selecting a device reloads it, including any pieces dropped off the table. With a paired therapist, changes remain under MR Control Web control.
+
+## Paired bubble targets
+
+The headset menu offers left, right and both. MR Control Web sends the same values in `bubble.settings.hand`. With `both`, one target per hand starts together and each target accepts only that hand. Left is blue, right orange. Count measures individual bubbles, rounded up to even in paired mode. Completion of one side leaves the other side active until hit or timeout. Pause restores only unfinished targets. The heatmap reports both cells, using −1 for an absent target. Each lane has independent policy history with shared Q values and safety restrictions. A paired set requires a valid cell on each side of the region, clear of the midline by at least the radius plus 8 mm.
+
+`centerX` is the table-local horizontal centre in metres. `near` is the table-local Z position of the near edge. Headset placement clamps these values to the calibrated tabletop with clearance for the current bubble diameter. Remote placement uses explicit therapist coordinates. Moving the region does not detect physical obstacles or remap forbidden indices to world space.
+
+For local paired play, the headset measures the midpoint of opposing palms over a three-second hold after region placement. The table-local X coordinate of the split is `centerX + midlineOffset`. The left and right half-grids stretch independently, leaving the outer edges fixed. Direct therapist starts use the configured split without the headset countdown. Single-hand play has no two-hand prerequisite.

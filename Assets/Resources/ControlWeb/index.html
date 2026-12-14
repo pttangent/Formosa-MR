@@ -162,11 +162,12 @@ a{color:var(--accent)}
       <button class="level" data-kind="physics"><i>HAND PHYSICS LAB</i><b>推動與搬運</b><span>手掌推、抓起方塊放進綠區</span></button>
       <button class="level" data-kind="mechanical"><i>MECHANICAL LAB</i><b>按鈕・旋鈕・拉桿</b><span>手指下壓、前臂旋轉、拉向自己</span></button>
       <button class="level" data-kind="assembly"><i>ASSEMBLY LAB</i><b>捏取與組裝</b><span>捏起小柱子放進同色洞</span></button>
+      <button class="level" data-kind="equipment"><i>EQUIPMENT LAB</i><b>復健器材庫</b><span>自由操作，次數僅供記錄，請手動結束</span></button>
       <button class="level" data-kind="tabletop"><i>TABLETOP LAB</i><b>桌面接觸與滑動</b><span>碰觸圓點、壓著桌面推圓盤</span></button>
       <button class="level" data-kind="bubbles"><i>ADAPTIVE BUBBLE LAB</i><b>自適應泡泡</b><span>依動作品質調整位置</span></button>
       <button class="level" data-kind="touch"><i>TABLETOP · 擺放</i><b>碰觸目標</b><span>治療師擺放的點，含軀幹監測</span></button>
     </div>
-    <select id="taskKind" class="hidden"><option value="physics"></option><option value="mechanical"></option><option value="assembly"></option><option value="tabletop"></option><option value="bubbles"></option><option value="touch"></option></select>
+    <select id="taskKind" class="hidden"><option value="physics"></option><option value="mechanical"></option><option value="assembly"></option><option value="equipment"></option><option value="tabletop"></option><option value="bubbles"></option><option value="touch"></option></select>
     <div class="grid3" id="labOpts">
       <label>每組次數<input id="labReps" type="number" min="1" max="200" value="12"></label>
       <label>訓練側<select id="labSide"><option value="right">右側</option><option value="left">左側</option></select></label>
@@ -253,10 +254,12 @@ a{color:var(--accent)}
       <label>網格<select id="bGrid"><option value="product">產品 5×5×3</option><option value="paper">論文 8×8×4</option></select></label>
       <label>選位策略<select id="bPolicy"><option value="q">C：Q-learning</option><option value="rule">B：規則式自適應</option><option value="fixed">A：固定難度（隨機）</option></select></label>
       <label>獎勵策略<select id="bReward"><option value="safe">安全模式（失敗降低、連續失敗暫停該格）</option><option value="paper">論文重現（失敗 +0.2）</option></select></label>
-      <label>訓練手<select id="bHand"><option value="right">右手</option><option value="left">左手</option><option value="both">雙手</option></select></label>
+      <label>訓練手<select id="bHand"><option value="left">左手 · 藍</option><option value="right">右手 · 橘</option><option value="both">雙手 · 每輪兩顆</option></select></label>
       <label>泡泡數量<input id="bCount" type="number" min="1" max="400"></label>
       <label>泡泡直徑 (cm)<input id="bDiam" type="number" min="5" max="20" step="1"></label>
       <label>等待時間 (秒)<input id="bLife" type="number" min="3" max="30" step="1"></label>
+      <label>左右偏移 (cm，右為正)<input id="bX" type="number" min="-100" max="100" step="5"></label>
+      <label>近邊位置 (cm，遠為正)<input id="bNear" type="number" min="-40" max="40" step="5"></label>
       <label>寬 (cm)<input id="bW" type="number" min="20" max="120" step="5"></label>
       <label>高 (cm)<input id="bH" type="number" min="10" max="90" step="5"></label>
       <label>深 (cm)<input id="bD" type="number" min="10" max="60" step="5"></label>
@@ -268,6 +271,7 @@ a{color:var(--accent)}
       <button class="ctl" id="btnBubbleResetQ">重設此受試者的學習</button>
       <span id="bubbleNote" class="muted"></span>
     </div>
+    <p class="muted" id="bHands"></p>
     <div class="stat" style="margin-top:10px">
       <div><b id="bProg">0/0</b><span>進度</span></div>
       <div><b id="bPop">0</b><span>戳破</span></div>
@@ -345,7 +349,7 @@ a{color:var(--accent)}
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const ERR = {not_paired:'尚未配對',not_controller:'目前為唯讀，請重新取得控制權',subject_required:'請先儲存受試者編號、性別與年齡',subject_id_required:'請輸入受試者編號',subject_id_invalid:'編號不可含 / \\ . :',age_invalid:'年齡不正確',calibration_required:'請先完成桌面校準',task_active:'訓練進行中，請先結束',not_running:'訓練未在進行',not_paused:'訓練未暫停',nothing_to_confirm:'沒有可確認的校準',spawn_failed:'無法新增（請先校準或物件已滿 20 個）',no_such_object:'物件不存在',text_length:'提示需 1–120 字',bad_task:'訓練種類錯誤',no_allowed_cells:'所有格子都被禁止了',bubbles_unavailable:'頭顯沒有泡泡關卡',bubble_required:'缺少泡泡設定',bad_cell:'無法指定這一格（已禁止？）',nothing_to_highlight:'目前沒有可提示的目標',too_many_targets:'目標最多 30 個',bad_name:'範本名稱不可空白或含 / \\ . :',no_such_layout:'找不到這個範本',no_storage:'頭顯無法儲存範本',trunk_required:'缺少軀幹設定',headset_view_unsupported:'此裝置無法分享頭顯畫面',bad_source:'畫面來源錯誤',grab_required:'缺少抓取參數',bad_mode:'校準模式錯誤',unknown_command:'頭顯不支援此指令'};
+const ERR = {not_paired:'尚未配對',not_controller:'目前為唯讀，請重新取得控制權',subject_required:'請先儲存受試者編號、性別與年齡',subject_id_required:'請輸入受試者編號',subject_id_invalid:'編號不可含 / \\ . :',age_invalid:'年齡不正確',calibration_required:'請先完成桌面校準',task_active:'訓練進行中，請先結束',not_running:'訓練未在進行',not_paused:'訓練未暫停',nothing_to_confirm:'沒有可確認的校準',spawn_failed:'無法新增（請先校準或物件已滿 20 個）',no_such_object:'物件不存在',text_length:'提示需 1–120 字',bad_task:'訓練種類錯誤',no_allowed_cells:'選定的訓練手沒有可用位置，請檢查範圍與禁用格',bubbles_unavailable:'頭顯沒有泡泡關卡',bubble_required:'缺少泡泡設定',bad_cell:'無法指定這一格（已禁止？）',nothing_to_highlight:'目前沒有可提示的目標',too_many_targets:'目標最多 30 個',bad_name:'範本名稱不可空白或含 / \\ . :',no_such_layout:'找不到這個範本',no_storage:'頭顯無法儲存範本',trunk_required:'缺少軀幹設定',headset_view_unsupported:'此裝置無法分享頭顯畫面',bad_source:'畫面來源錯誤',grab_required:'缺少抓取參數',bad_mode:'校準模式錯誤',unknown_command:'頭顯不支援此指令'};
 const STAGE = {none:'尚未校準',detecting:'正在自動尋找桌面…',waiting_for_hands:'等待手掌平放在桌面…',sampling:'取樣中，請保持不動',review:'請確認桌面位置，可微調後按「確認校準」',done:'已校準'};
 const TASK = {idle:'未開始',running:'進行中',paused:'暫停'};
 const PRESETS = ['請將雙手放在桌上','請慢慢伸手碰觸目標','做得很好！','請休息一下','請坐正，看向桌面'];
@@ -740,9 +744,10 @@ $('btnBaseline').onclick = () => send('trunk.baseline');
 $('btnLayoutSave').onclick = () => { const n = $('layoutName').value.trim(); if (!n) return toast('請輸入範本名稱', true); send('layout.save', {name: n}); };
 
 // ---------------------------------------------------------------- Adaptive Bubble Lab
-['bLayout','bGrid','bPolicy','bReward','bHand','bCount','bDiam','bLife','bW','bH','bD','bEps','bLearn'].forEach(id => $(id).addEventListener('input', () => { bubbleDirty = true; $('bubbleNote').textContent = '尚未套用（改配置或網格會清空熱力圖）'; }));
+['bLayout','bGrid','bPolicy','bReward','bHand','bX','bNear','bCount','bDiam','bLife','bW','bH','bD','bEps','bLearn'].forEach(id => $(id).addEventListener('input', () => { bubbleDirty = true; $('bubbleNote').textContent = '尚未套用（改配置或網格會清空熱力圖）'; }));
 function fillBubble(b) {
   $('bLayout').value = b.layout; $('bGrid').value = b.grid; $('bPolicy').value = b.policy; $('bReward').value = b.reward; $('bHand').value = b.hand;
+  $('bX').value = Math.round((b.centerX || 0)*100); $('bNear').value = Math.round(b.near*100);
   $('bCount').value = b.count; $('bDiam').value = Math.round(b.diameter * 100); $('bLife').value = b.lifetime;
   $('bW').value = Math.round(b.width * 100); $('bH').value = Math.round(b.height * 100); $('bD').value = Math.round(b.depth * 100);
   $('bEps').value = b.epsilon; $('bLearn').checked = b.learning;
@@ -750,6 +755,7 @@ function fillBubble(b) {
 function readBubble() {
   const cur = (state && state.bubble && state.bubble.settings) || {};
   return Object.assign({}, cur, {layout: $('bLayout').value, grid: $('bGrid').value, policy: $('bPolicy').value, reward: $('bReward').value, hand: $('bHand').value,
+    centerX: Number($('bX').value)/100, near: Number($('bNear').value)/100,
     count: parseInt($('bCount').value, 10) || 30, diameter: (parseFloat($('bDiam').value) || 10) / 100, lifetime: parseFloat($('bLife').value) || 10,
     width: (parseFloat($('bW').value) || 70) / 100, height: (parseFloat($('bH').value) || 50) / 100, depth: (parseFloat($('bD').value) || 35) / 100,
     epsilon: parseFloat($('bEps').value) || 0, learning: $('bLearn').checked});
@@ -763,6 +769,7 @@ function heatColor(t) {   // 0..1 → soft teal ramp
 function renderBubble(s) {
   const b = s.bubble; if (!b || !b.nx) return;
   if (!bubbleDirty) fillBubble(b.settings);
+  $('bHands').textContent = b.settings.hand==='both' ? `左手藍色 ${b.leftPops||0} 顆　右手橘色 ${b.rightPops||0} 顆　雙手模式總數向上取偶數` : '';
   $('bProg').textContent = `${b.done}/${b.settings.count}`; $('bPop').textContent = b.popped;
   $('bLast').textContent = RESULT[b.lastResult] || b.lastResult;
   $('bK').textContent = b.lastResult === 'pop' ? b.lastK.toFixed(2) : '—';
@@ -774,7 +781,7 @@ function renderBubble(s) {
   let lo = Infinity, hi = -Infinity;
   for (let i = 0; i < n; i++) { const v = val(i); if (v !== null && !forb.has(i)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
   if (metric === 'rate' || metric === 'k') { lo = 0; hi = 1; }
-  const key = JSON.stringify([metric, b.nx, b.ny, b.nz, [...forb], [...cool], b.current, b.shows, b.pops, b.qmax.map(v => v.toFixed(2))]);
+  const key = JSON.stringify([metric, b.nx, b.ny, b.nz, [...forb], [...cool], b.current, b.leftCell, b.rightCell, b.shows, b.pops, b.qmax.map(v => v.toFixed(2))]);
   if (key === renderBubble.key) return; renderBubble.key = key;
   const heat = $('heat'); heat.innerHTML = '';
   // tabletop: one slice of x × z (far at the top); wall: x × y; space: one x × y slice per depth layer
@@ -795,7 +802,8 @@ function renderBubble(s) {
         if (v !== null && hi > lo && (v - lo) / (hi - lo) > 0.6) c.style.color = '#fff';
       }
       if (cool.has(i)) c.classList.add('cool');
-      if (i === b.current) c.classList.add('cur');
+      if (i === b.current || i === b.leftCell || i === b.rightCell) c.classList.add('cur');
+      if (i === b.leftCell || i === b.rightCell) c.style.borderColor = i===b.leftCell ? '#2a94f7' : '#fd8d33';
       c.title = `x${x + 1} y${y + 1} z${z + 1}：出現 ${b.shows[i]}，戳破 ${b.pops[i]}，K ${b.meanK[i].toFixed(2)}，Q ${b.qmax[i].toFixed(2)}`;
       c.onclick = () => {
         if (role !== 'controller') return;
@@ -835,20 +843,26 @@ $('btnCal').onclick = () => send('calibration.start', {mode: $('calMode').value}
 $('btnCalOk').onclick = () => send('calibration.confirm');
 $('btnCalCancel').onclick = () => send('calibration.cancel');
 document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { const [dx, dy, dz, yaw] = b.dataset.adj.split(',').map(Number); send('calibration.adjust', {dx, dy, dz, yaw}); });
-const MODES = {physics:[['','推或搬進綠區'],['stack','疊在另一塊上']], mechanical:[['','三種輪流'],['button','只練按鈕'],['knob','只練旋鈕'],['lever','只練拉桿']], assembly:[['','同顏色配對'],['any','任一洞皆可']], tabletop:[['','碰觸與滑動交替'],['tap','只碰觸'],['slide','只滑動']]};
+const MODES = {equipment:[['ladder','上肢爬升架'],['wheel','肩臂桌輪'],['tower','垂直套環塔'],['bike','桌上手踏車'],['box','交替推拉箱'],['turn','前臂旋轉器'],['stand','站立桌 · 需實體支撐']], physics:[['','推或搬進綠區'],['stack','疊在另一塊上']], mechanical:[['','三種輪流'],['button','只練按鈕'],['knob','只練旋鈕'],['lever','只練拉桿']], assembly:[['','同顏色配對'],['any','任一洞皆可']], tabletop:[['','碰觸與滑動交替'],['tap','只碰觸'],['slide','只滑動']]};
 const LABS = new Set(Object.keys(MODES));
 function pickLevel(kind) {
   $('taskKind').value = kind;
   document.querySelectorAll('.level').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
   $('labOpts').classList.toggle('hidden', !LABS.has(kind));
   $('labMode').innerHTML = (MODES[kind] || []).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  $('labMode').onchange = () => {
+    $('labSide').parentElement.hidden = kind === 'equipment' && $('labMode').value !== 'wheel';
+  };
+  $('labMode').onchange();
   if (typeof updateTaskButtons === 'function' && state) updateTaskButtons();
 }
 document.querySelectorAll('.level').forEach(b => b.onclick = () => { if (!b.disabled) pickLevel(b.dataset.kind); });
 pickLevel('physics');
 $('btnStart').onclick = () => {
   const kind = $('taskKind').value;
-  send('task.start', LABS.has(kind) ? {taskKind: kind, reps: +$('labReps').value || 12, side: $('labSide').value, mode: $('labMode').value} : {taskKind: kind});
+  const standing = kind === 'equipment' && $('labMode').value === 'stand';
+  if (standing && !confirm('請治療師確認已就位的實體站立桌能提供支撐。虛擬目標無法承重。確認開始？')) return;
+  send('task.start', LABS.has(kind) ? {taskKind: kind, reps: +$('labReps').value || 12, side: $('labSide').value, mode: $('labMode').value, supportConfirmed: standing} : {taskKind: kind});
 };
 $('btnPause').onclick = () => send('task.pause');
 $('btnResume').onclick = () => send('task.resume');

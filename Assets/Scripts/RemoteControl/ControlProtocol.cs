@@ -56,6 +56,7 @@ namespace Formosa.MR.RemoteControl
         public string type = "";
         public string code = "";              // pair
         public SubjectInfo subject;           // subject.set
+        public bool supportConfirmed;
         public string mode = "";              // calibration.start: auto | both_hands | one_hand | manual
         public float dx, dy, dz, yaw;         // calibration.adjust (metres, degrees)
         public string kind = "";              // object.spawn: cube | sphere | cylinder
@@ -141,6 +142,7 @@ namespace Formosa.MR.RemoteControl
         public int[] shows = new int[0], pops = new int[0];
         public float[] meanK = new float[0], qmax = new float[0];
         public int current = -1, done, popped;
+        public int leftCell = -1, rightCell = -1, leftPops, rightPops;
         public float elapsed, lastK, lastReward, epsilon, ruleLevel = -1;
         public string lastResult = "";
         public int qSteps;

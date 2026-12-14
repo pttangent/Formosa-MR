@@ -67,8 +67,8 @@ namespace Formosa.MR.RemoteControl
                 {
                     var g = scene.bubbles.Grid.Coord(cell);
                     fileLog.Write("bubble", string.Format(inv,
-                        "{{\"cell\":{0},\"x\":{1},\"y\":{2},\"z\":{3},\"result\":\"{4}\",\"K\":{5:0.###},\"m1\":{6:0.###},\"m2\":{7:0.###},\"m3\":{8:0.###},\"m4\":{9:0.###},\"seconds\":{10:0.##},\"path\":{11:0.###},\"peakSpeed\":{12:0.###},\"reward\":{13:0.###},\"policy\":\"{14}\"}}",
-                        cell, g.x, g.y, g.z, scene.bubbles.LastResult, o.K, k.m1, k.m2, k.m3, k.m4, k.duration, k.path, k.peak, r, scene.bubbles.Policy.Name));
+                        "{{\"cell\":{0},\"x\":{1},\"y\":{2},\"z\":{3},\"result\":\"{4}\",\"K\":{5:0.###},\"m1\":{6:0.###},\"m2\":{7:0.###},\"m3\":{8:0.###},\"m4\":{9:0.###},\"seconds\":{10:0.##},\"path\":{11:0.###},\"peakSpeed\":{12:0.###},\"reward\":{13:0.###},\"policy\":\"{14}\",\"hand\":\"{15}\"}}",
+                        cell, g.x, g.y, g.z, scene.bubbles.LastResult, o.K, k.m1, k.m2, k.m3, k.m4, k.duration, k.path, k.peak, r, scene.bubbles.Policy.Name, scene.bubbles.LastHand));
                 };
                 scene.bubbles.Finished += () => fileLog.Write("task.stop", $"{{\"kind\":\"bubbles\",\"bubbles\":{scene.bubbles.Done},\"popped\":{scene.bubbles.Popped},\"reason\":\"complete\"}}");
             }
