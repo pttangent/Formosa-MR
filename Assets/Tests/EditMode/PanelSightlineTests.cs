@@ -430,4 +430,43 @@ public class PanelSightlineTests
         }
         finally { menu.host.CancelTherapistScan(); }
     }
+
+    void Grip(float dt=.02f)=>typeof(StartMenu).GetMethod("Grip",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(menu,new object[]{true,dt});
+
+    [Test]
+    public void PanelEdgesCarryTheMenuAndItStaysWhereReleased()
+    {
+        var hands=new SimulatedHandSource();
+        menu.scene.Hands=hands;
+        menu.Show("main");
+        eye.rotation=Quaternion.identity;
+        menu.SnapToHead();
+        Hold();
+        Assert.IsTrue(menu.PanelRect(out var rect));
+        var right=menu.transform.TransformPoint(new Vector3(rect.xMax+5,rect.center.y,0));
+        var middle=menu.transform.TransformPoint(rect.center);
+        Assert.IsTrue(menu.OnEdge(right));
+        Assert.IsFalse(menu.OnEdge(middle),"the panel face is for buttons, not for grabbing");
+        void Pinch(Vector3 at,float strength){hands.Set(Side.Right,new HandSample{palm=at+Vector3.back*.06f,pinchPoint=at,indexTip=at,pinch=strength});Grip();}
+        // A pinch on the face does nothing.
+        Pinch(middle,0);Pinch(middle,1);
+        Assert.IsFalse(menu.Dragging);
+        Pinch(middle,0);
+        // Pinch the edge and carry it 30 cm right and 10 cm up.
+        Pinch(right,0);Pinch(right,1);
+        Assert.IsTrue(menu.Dragging);
+        var move=new Vector3(.3f,.1f,0);
+        for(int k=1;k<=10;k++) Pinch(right+move*(k/10f),1);
+        Pinch(right+move,0);
+        Assert.IsFalse(menu.Dragging);
+        Assert.IsTrue(menu.UserPlaced);
+        var placed=menu.transform.position;
+        Assert.Less(Vector3.Distance(menu.transform.TransformPoint(new Vector3(rect.xMax+5,rect.center.y,0)),right+move),.01f,"grabbed point stays under the fingers");
+        eye.rotation=Quaternion.Euler(0,-60,0);
+        for(int k=0;k<5;k++) Hold();
+        Assert.AreEqual(0,Vector3.Distance(placed,menu.transform.position),1e-5f);
+        // Recentering brings it back in front of the eyes.
+        menu.SnapToHead();
+        Assert.IsFalse(menu.UserPlaced);
+    }
 }

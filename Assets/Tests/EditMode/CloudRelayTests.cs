@@ -38,4 +38,12 @@ public class CloudRelayTests
         var m = QrEncoder.Encode(url);
         Assert.LessOrEqual(m.GetLength(0), 10 * 4 + 17);
     }
+    [Test]
+    public void DeviceSecretSurvivesRescansSoTheRoomIsNotTaken()
+    {
+        var a=Formosa.MR.RemoteControl.CloudRelay.DeviceSecret();
+        var b=Formosa.MR.RemoteControl.CloudRelay.DeviceSecret();
+        Assert.AreEqual(a,b);
+        Assert.GreaterOrEqual(a.Length,24);
+    }
 }

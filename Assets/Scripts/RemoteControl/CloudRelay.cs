@@ -43,6 +43,21 @@ namespace Formosa.MR.RemoteControl
         /// <summary>Page URL a therapist opens (the QR code).</summary>
         public static string PageUrl(string baseUrl, string room, string code) => $"{baseUrl.TrimEnd('/')}/?r={room}&k={code}";
 
+        /// <summary>
+        /// This headset's relay secret, kept across scans and restarts. A room belongs to the first headset that
+        /// joins it, so a rescan or restart must present the same secret or the relay answers "room taken".
+        /// </summary>
+        public static string DeviceSecret()
+        {
+            const string key = "formosa.relay.secret";
+            var s = UnityEngine.PlayerPrefs.GetString(key, "");
+            if (s.Length >= 24) return s;
+            s = NewToken(32);
+            UnityEngine.PlayerPrefs.SetString(key, s);
+            UnityEngine.PlayerPrefs.Save();
+            return s;
+        }
+
         public static string NewToken(int length)
         {
             const string abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -103,13 +118,15 @@ namespace Formosa.MR.RemoteControl
                         ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
                         await ws.ConnectAsync(new Uri($"{HostUrl}?role=host&secret={secret}"), token);
                         Status = "online"; LastError = ""; backoff = 1000;
+                        UnityEngine.Debug.Log($"[CloudRelay] online in room {Room}");
                         var send = SendLoop(ws, token);
                         await ReceiveLoop(ws, token);
                         await Task.WhenAny(send, Task.Delay(100));
                     }
                     catch (Exception e) when (!token.IsCancellationRequested)
                     {
-                        LastError = e.Message;
+                        LastError = e.InnerException != null ? e.Message + " / " + e.InnerException.Message : e.Message;
+                        UnityEngine.Debug.LogWarning($"[CloudRelay] room {Room}: {e.GetType().Name}: {LastError}");
                     }
                     catch { /* shutting down */ }
                 }

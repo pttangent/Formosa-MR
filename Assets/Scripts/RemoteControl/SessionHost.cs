@@ -34,6 +34,8 @@ namespace Formosa.MR.RemoteControl
         /// <summary>Waiting for, or connecting to, a therapist (the start menu shows ConnectMessage meanwhile).</summary>
         public bool Connecting => Scanning || relay != null || lanOffer;
         public string ConnectMessage { get; private set; } = "";
+        /// <summary>Scanning again makes sense only while looking, or after the link failed.</summary>
+        public bool CanRescan => !Scanning && (relay == null ? !lanOffer : relay.Status == "error");
         bool lanOffer;
         string lastScanned = "";
         readonly SystemQrTracker systemQr = new SystemQrTracker();
@@ -122,11 +124,16 @@ namespace Formosa.MR.RemoteControl
                 return false;
             }
             if (room != null && !useRelay) { ConnectMessage = "此頭顯已關閉雲端連線，請在同一 Wi-Fi 開啟頭顯網址"; return false; }
-            relay?.Dispose(); relay = null;
             session.SetPairCode(code = pairCode);
+            if (room != null && relay != null && relay.Room == room && relay.Status != "error")
+            {
+                ConnectMessage = "已掃到 QR，正在透過雲端連線治療師…";
+                return true;   // already joining this room
+            }
+            relay?.Dispose(); relay = null;
             if (room != null)
             {
-                relay = new CloudRelay(baseUrl, room, CloudRelay.NewToken(24));
+                relay = new CloudRelay(baseUrl, room, CloudRelay.DeviceSecret());
                 relay.Start();
                 ConnectMessage = "已掃到 QR，正在透過雲端連線治療師…";
                 Debug.Log($"[SessionHost] joining relay room {room} at {baseUrl}");

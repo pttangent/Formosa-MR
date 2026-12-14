@@ -69,8 +69,11 @@ public final class QrScanner {
             for (CameraCharacteristics.Key<?> k : c.getKeys()) {
                 if ("com.meta.extra_metadata.camera_source".equals(k.getName())) {
                     Object v = c.get(k);
-                    Log.i(TAG, "camera " + id + " source=" + v);
-                    if (v instanceof Byte && (Byte) v == 0 || v instanceof Integer && (Integer) v == 0) return id;
+                    // Horizon OS reports the tag as a byte array: {0} = passthrough (front RGB) camera.
+                    int source = v instanceof byte[] && ((byte[]) v).length > 0 ? ((byte[]) v)[0]
+                        : v instanceof Byte ? (Byte) v : v instanceof Integer ? (Integer) v : -1;
+                    Log.i(TAG, "camera " + id + " source=" + source);
+                    if (source == 0) return id;
                 }
             }
         }

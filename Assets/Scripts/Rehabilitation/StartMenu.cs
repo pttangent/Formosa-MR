@@ -15,7 +15,7 @@ namespace Formosa.MR.Rehabilitation
     ///   連結治療師  — the passthrough camera scans the QR on the therapist's page, then the page takes control
     /// The menu hides while a therapist is connected and returns if the therapist leaves.
     /// </summary>
-    public sealed class StartMenu : MonoBehaviour
+    public sealed partial class StartMenu : MonoBehaviour
     {
         [Serializable]
         public class Button
@@ -268,7 +268,7 @@ namespace Formosa.MR.Rehabilitation
             var go = new GameObject("ScanFinder");
             finder = go.AddComponent<ScanFinder>();
             finder.head = head; finder.host = host;
-            if (OVRManager.display != null) OVRManager.display.RecenteredPose += SnapToHead;
+            if (OVRManager.display != null) OVRManager.display.RecenteredPose += OnRecentered;
         }
 
 
@@ -411,11 +411,15 @@ namespace Formosa.MR.Rehabilitation
             TrainingStep(training,Time.unscaledDeltaTime);
             if (alignPanel.activeSelf) Align(Time.unscaledDeltaTime);
             bool visible = training ? ControlsOpen : Mode!="hidden";
+            Recenter();
+            bool docked = false;
             if (visible && !training)
             {
-                if (!Dock()) Hold();
+                docked = Dock();
+                if (!docked) Hold();
                 RefreshText();
             }
+            Grip(visible && !docked, Time.unscaledDeltaTime);
             var hands = scene ? scene.Hands : null;
             for (int i=0; i<tips.Length; i++)
             {
@@ -559,7 +563,7 @@ namespace Formosa.MR.Rehabilitation
 
         void OnDestroy()
         {
-            if (OVRManager.display != null) OVRManager.display.RecenteredPose -= SnapToHead;
+            if (OVRManager.display != null) OVRManager.display.RecenteredPose -= OnRecentered;
             if (finder) Destroy(finder.gameObject);
             foreach(var b in buttons)
                 if(b.miniature)
@@ -581,7 +585,14 @@ namespace Formosa.MR.Rehabilitation
                     _ => !string.IsNullOrEmpty(cue) ? cue : "請先自動找桌面，或用手掌校準"
                 };
             }
-            if (Mode == "connect" && connectStatus && host) connectStatus.text = host.ConnectMessage;
+            if (Mode == "connect" && connectStatus && host)
+            {
+                connectStatus.text = host.ConnectMessage;
+                // While a link is being set up, a stray touch must not drop it: no rescan until it fails.
+                foreach (var b in buttons)
+                    if (b.action == "rescan" && b.rect.parent.gameObject.activeSelf != host.CanRescan)
+                        b.rect.parent.gameObject.SetActive(host.CanRescan);
+            }
         }
 
         // Only calibration review stays beside the work area.
@@ -624,7 +635,7 @@ namespace Formosa.MR.Rehabilitation
                 SnapToHead();
             }
             var pose = anchor;
-            if (Mode == "connect" && host && host.Scanning)
+            if (!userPlaced && Mode == "connect" && host && host.Scanning)
             {
                 pose = AsidePose();
                 transform.localScale = Vector3.one * .0008f;
@@ -648,6 +659,7 @@ namespace Formosa.MR.Rehabilitation
             anchor = new Pose(head.position + f * distance + Vector3.down * 0.12f, Quaternion.LookRotation(f));
             transform.SetPositionAndRotation(anchor.position, anchor.rotation);
             placed = true;
+            userPlaced = false;
         }
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v.sqrMagnitude < 1e-6f ? Vector3.forward : v.normalized; }
