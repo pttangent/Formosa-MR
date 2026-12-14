@@ -15,9 +15,25 @@ header h1{font-size:18px;font-weight:900;margin:0;margin-right:auto;letter-spaci
 header h1 small{display:block;font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.12em}
 .pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--ink);white-space:nowrap}
 .pill.ok{background:#E1F1DF;color:#28643B}.pill.bad{background:#FFE2DD;color:#BA1A1A}.pill.warn{background:#FFF0D6;color:#954900}
-main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:1fr}
-@media(min-width:900px){main{grid-template-columns:1.35fr 1fr;align-items:start}.span2{grid-column:1/-1}}
-.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+main{max-width:1320px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.row3{display:grid;gap:14px;grid-template-columns:1fr}
+.row3>section{display:flex;flex-direction:column;min-width:0;overflow:auto}
+@media(min-width:1000px){.row3{grid-template-columns:repeat(3,minmax(0,1fr))}.row3>section{height:520px}}
+.row2{display:grid;gap:14px;grid-template-columns:1fr;align-items:start}
+@media(min-width:1000px){.row2{grid-template-columns:minmax(0,1fr) minmax(0,2.5fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.levelname{font-size:15px;color:var(--action);margin-left:6px}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px;padding-top:14px;border-top:2px dashed var(--card-drop)}
+@media(max-width:700px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cat,.sub{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:8px 10px 12px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 4px 0 0 var(--card-drop);min-height:0}
+.cat canvas,.sub canvas{width:100%;aspect-ratio:4/3;display:block;border-radius:14px;background:linear-gradient(#FFF7F0,#FFEBDA)}
+.cat b{font-size:17px;font-weight:900;margin-top:6px}.sub b{font-size:14px;font-weight:900;margin-top:6px}
+.cat span,.sub span{font-size:12px;font-weight:600;color:var(--muted)}
+.cat.on,.sub.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}
+.cat.on span,.sub.on span{color:#fff}
+.cat.on canvas,.sub.on canvas{background:linear-gradient(#FFF3E8,#FFE0C2)}
+.preview{flex:1 1 auto;min-height:0}
 section{background:var(--card);border-radius:24px;padding:18px;box-shadow:0 4px 0 0 var(--card-drop)}
 section h2{font-size:19px;margin:0 0 12px;color:var(--ink);font-weight:900}
 section h2::before{content:attr(data-kicker);display:block;font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.12em}
@@ -38,7 +54,7 @@ button:disabled{background:#EDE3DA;color:#B3A89F;box-shadow:none;cursor:not-allo
 .stat b{display:block;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--muted)}
 .muted{color:var(--muted);font-size:13px}
-.preview{background:#2A1A0E;border-radius:18px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#8aa;overflow:hidden}
+.preview{background:#2A1A0E;border-radius:18px;aspect-ratio:auto;min-height:220px;display:flex;align-items:center;justify-content:center;color:#8aa;overflow:hidden}
 .preview img{width:100%;height:100%;object-fit:contain}
 .slider{display:grid;grid-template-columns:7em 1fr 4em;gap:8px;align-items:center;font-size:14px}
 .slider output{text-align:right;font-variant-numeric:tabular-nums}
@@ -48,9 +64,9 @@ button:disabled{background:#EDE3DA;color:#B3A89F;box-shadow:none;cursor:not-allo
 .pad2{grid-template-columns:repeat(2,64px)}
 .padmid{font-size:11px;color:var(--muted);text-align:center}
 .adjgrid{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
-.calmodes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.calmodes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
 @media(max-width:520px){.calmodes{grid-template-columns:repeat(2,1fr)}}
-.calmodes button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;min-height:84px;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 4px 0 0 var(--card-drop)}
+.calmodes button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;min-height:72px;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 4px 0 0 var(--card-drop)}
 .calmodes button i{font-style:normal;font-size:20px;line-height:1.2}
 .calmodes button b{font-size:14px}.calmodes button span{font-size:11px;color:var(--muted);font-weight:600}
 .calmodes button.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}.calmodes button.on span{color:#fff}
@@ -62,14 +78,10 @@ button.link{background:none;box-shadow:none;color:var(--action);text-decoration:
 .progress i{display:block;height:100%;background:var(--grad);width:0}
 #pair{max-width:520px;margin:8vh auto;padding:0 16px;text-align:center}
 #pair input{font-size:32px;letter-spacing:.4em;text-align:center;width:100%}
-.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}
-.level{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:118px;padding:12px 14px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 4px 0 0 var(--card-drop)}
-.level svg.ico{width:40px;height:40px;margin-bottom:6px;flex:none}
-.level.on svg.ico *{stroke:#fff}
-.level i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
-.level b{font-size:16px;font-weight:900}.level span{font-size:12px;font-weight:600;color:var(--muted)}
-.level.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}.level.on i,.level.on span{color:#fff}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+#labOpts{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+#trainSec .stat{grid-template-columns:repeat(3,1fr)}
+#trainSec .stat b{font-size:20px}
 .labnow{background:#fff;border-radius:16px;padding:10px 14px;font-weight:800}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{font-weight:500}
@@ -80,8 +92,9 @@ button.link{background:none;box-shadow:none;color:var(--action);text-decoration:
 .small{font-size:12px;margin:8px 0 0}
 .maptools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .palette{display:flex;gap:6px;flex-wrap:wrap}
-.palette button{display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;cursor:grab;touch-action:none}
-.palette button svg{width:22px;height:22px}
+.palette button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px 8px;min-height:0;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 4px 0 0 var(--card-drop);cursor:grab;touch-action:none}
+.palette button canvas{width:76px;height:56px;display:block;border-radius:12px;background:linear-gradient(#FFF7F0,#FFEBDA);pointer-events:none}
+.palette button span{font-size:13px;font-weight:900;pointer-events:none}
 .palette button.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}
 .legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
 .legend2 span{display:flex;align-items:center;gap:4px}.legend2 svg{width:18px;height:18px}
@@ -150,58 +163,19 @@ a{color:var(--accent)}
     <button id="btnTake" style="margin-left:8px">重新取得控制權</button>
   </section>
 
-  <section id="trainSec">
-    <h2 data-kicker="TRAINING">選擇關卡</h2>
-    <div class="levels" id="levels">
-      <button class="level" data-kind="physics"><b>推動與搬運</b><span>手掌推、抓起方塊放進綠區</span></button>
-      <button class="level" data-kind="mechanical"><b>按鈕・旋鈕・拉桿</b><span>手指下壓、前臂旋轉、拉向自己</span></button>
-      <button class="level" data-kind="assembly"><b>捏取與組裝</b><span>捏起柱子插進同色孔</span></button>
-      <button class="level" data-kind="equipment"><b>復健器材庫</b><span>七種器材，可調難度</span></button>
-      <button class="level" data-kind="tabletop"><b>桌面接觸與滑動</b><span>碰觸圓點、推圓盤進綠圈</span></button>
-      <button class="level" data-kind="bubbles"><b>自適應泡泡</b><span>依動作品質調整位置</span></button>
-      <button class="level" data-kind="touch"><b>碰觸目標</b><span>在下方地圖擺放目標點</span></button>
+  <div class="row3">
+    <section id="subjSec">
+      <h2 data-kicker="SUBJECT">使用者設定</h2>
+      <p class="muted" style="margin-top:0">選填。填寫後紀錄會以受試者編號存檔，不填也能直接開始。</p><div class="grid2">
+      <label>受試者編號 *<input id="sId" maxlength="40" placeholder="例如 S001"></label>
+      <label>年齡 *<input id="sAge" type="number" min="1" max="120" inputmode="numeric"></label>
+      <label>性別 *<select id="sSex"><option value="">請選擇</option><option value="male">男</option><option value="female">女</option><option value="other">其他</option><option value="undisclosed">不透露</option></select></label>
+      <label>慣用手<select id="sHand"><option value="">—</option><option value="right">右手</option><option value="left">左手</option><option value="ambi">雙手</option></select></label>
+      <label>患側<select id="sSide"><option value="">—</option><option value="left">左側</option><option value="right">右側</option><option value="both">雙側</option><option value="none">無</option></select></label>
+      <label>備註<input id="sNotes" maxlength="200"></label>
     </div>
-    <select id="taskKind" class="hidden"><option value="physics"></option><option value="mechanical"></option><option value="assembly"></option><option value="equipment"></option><option value="tabletop"></option><option value="bubbles"></option><option value="touch"></option></select>
-    <div class="grid3" id="labOpts">
-      <label>每組次數<input id="labReps" type="number" min="1" max="200" value="12"></label>
-      <label>訓練側<select id="labSide"><option value="right">右側</option><option value="left">左側</option></select></label>
-      <label>玩法<select id="labMode"></select></label>
-    </div>
-    <div id="gearOpts" class="gear hidden">
-      <div class="gearhead"><b>難度</b>
-        <div class="chips" id="gearLevels"><button data-level="easy">簡單</button><button data-level="medium">中等</button><button data-level="hard">困難</button></div>
-        <span id="gearLevel" class="muted"></span>
-      </div>
-      <div id="gearSliders"></div>
-      <p class="muted small">抓握時，畫面中的手由關節鎖在把手上，兩手握同一器材會互相牽制。阻力是轉軸與滑軌真實的摩擦和阻尼：拉得太快，畫面中的手會被拖住。手一張開就放開；真實的手離把手超過「脫手距離」也會放開，記為一次失誤。器材不會吸附或自動對準。</p>
-    </div>
-    <p id="labNow" class="labnow hidden"></p>
-    <div class="stat">
-      <div><b id="tState">—</b><span>狀態</span></div>
-      <div><b id="tTouch">0</b><span id="tTouchLabel">完成次數</span></div>
-      <div><b id="tTime">0:00</b><span>時間</span></div>
-    </div>
-    <p id="taskHint" class="muted"></p>
-    <div class="row">
-      <button class="primary ctl" id="btnStart">開始</button>
-      <button class="ctl" id="btnPause">暫停</button>
-      <button class="ctl" id="btnResume">繼續</button>
-      <button class="danger ctl" id="btnStop">結束</button>
-    </div>
-  </section>
-
-  <div class="side">
-    <section>
-      <h2 data-kicker="VIEW">頭顯畫面</h2>
-      <div class="preview" id="preview"><span>畫面關閉</span></div>
-      <div class="row" style="margin-top:8px">
-        <button class="primary ctl" id="btnViewHeadset">患者實際畫面</button>
-        <button class="ctl" id="btnViewVirtual">僅虛擬物件</button>
-        <button class="ctl" id="btnViewOff">關閉</button>
-      </div>
-      <p id="viewNote" class="muted">「患者實際畫面」含透視背景；第一次開啟時，需有人在頭顯中按「開始」允許分享。</p>
+    <div class="row" style="margin-top:10px"><button class="primary ctl" id="btnSubject">儲存受試者資料</button><span id="subjectSaved" class="muted"></span></div>
     </section>
-
     <section id="calSec">
       <h2 data-kicker="CALIBRATION">桌面校準</h2>
       <select id="calMode" class="hidden"><option value="auto">自動偵測桌面</option><option value="both_hands">雙手平放</option><option value="one_hand">單手平放</option><option value="manual">治療師手動放置</option></select>
@@ -234,18 +208,70 @@ a{color:var(--accent)}
       </div>
       <button class="ctl link hidden" id="btnCalTune">微調桌面位置</button>
     </section>
+    <section>
+      <h2 data-kicker="VIEW">頭顯畫面</h2>
+      <div class="preview" id="preview"><span>畫面關閉</span></div>
+      <div class="row" style="margin-top:8px">
+        <button class="primary ctl" id="btnViewHeadset">患者實際畫面</button>
+        <button class="ctl" id="btnViewVirtual">僅虛擬物件</button>
+        <button class="ctl" id="btnViewOff">關閉</button>
+      </div>
+      <p id="viewNote" class="muted">「患者實際畫面」含透視背景；第一次開啟時，需有人在頭顯中按「開始」允許分享。</p>
+    </section>
   </div>
 
-  <section class="span2" id="placeSec">
+  <section id="levelSec">
+    <h2 data-kicker="LEVELS">選擇關卡</h2>
+    <div class="cats" id="cats"></div>
+    <div class="subs" id="subs"></div>
+  </section>
+
+  <div class="row2">
+    <div class="col">
+      <section id="trainSec">
+        <h2 data-kicker="SETTINGS">關卡設定 <span id="levelName" class="levelname"></span></h2>
+        <select id="taskKind" class="hidden"><option value="physics"></option><option value="mechanical"></option><option value="assembly"></option><option value="equipment"></option><option value="tabletop"></option><option value="bubbles"></option><option value="touch"></option></select>
+    <div class="grid3" id="labOpts">
+      <label>每組次數<input id="labReps" type="number" min="1" max="200" value="12"></label>
+      <label>訓練側<select id="labSide"><option value="right">右側</option><option value="left">左側</option></select></label>
+      <label>玩法<select id="labMode"></select></label>
+    </div>
+    <div id="gearOpts" class="gear hidden">
+      <div class="gearhead"><b>難度</b>
+        <div class="chips" id="gearLevels"><button data-level="easy">簡單</button><button data-level="medium">中等</button><button data-level="hard">困難</button></div>
+        <span id="gearLevel" class="muted"></span>
+      </div>
+      <div id="gearSliders"></div>
+      <p class="muted small">抓握時，畫面中的手由關節鎖在把手上，兩手握同一器材會互相牽制。阻力是轉軸與滑軌真實的摩擦和阻尼：拉得太快，畫面中的手會被拖住。手一張開就放開；真實的手離把手超過「脫手距離」也會放開，記為一次失誤。器材不會吸附或自動對準。</p>
+    </div>
+    <button class="ctl hidden" id="btnLevelMore" style="margin-bottom:12px">泡泡詳細設定（範圍、策略、熱圖）</button>
+    <p id="labNow" class="labnow hidden"></p>
+    <div class="stat">
+      <div><b id="tState">—</b><span>狀態</span></div>
+      <div><b id="tTouch">0</b><span id="tTouchLabel">完成次數</span></div>
+      <div><b id="tTime">0:00</b><span>時間</span></div>
+    </div>
+    <p id="taskHint" class="muted"></p>
+    <div class="row">
+      <button class="primary ctl" id="btnStart">開始</button>
+      <button class="ctl" id="btnPause">暫停</button>
+      <button class="ctl" id="btnResume">繼續</button>
+      <button class="danger ctl" id="btnStop">結束</button>
+    </div>
+      </section>
+      
+    </div>
+    <section id="placeSec">
     <h2 data-kicker="SPACE">空間擺放</h2>
-    <p class="muted" style="margin-top:-4px">俯視桌面，下方是患者。把物件從工具列拖到桌面上，就會出現在患者空間；拖動任何物件或關卡器材，頭顯中會即時移動。</p>
+    <p id="mapLevelNote" class="muted" style="margin:-4px 0 4px;font-weight:800"></p>
+    <p class="muted" style="margin-top:0">俯視桌面，下方是患者。把物件從工具列拖到桌面上，就會出現在患者空間；拖動任何物件或關卡器材，頭顯中會即時移動。</p>
     <div class="maptools">
       <div class="palette" id="palette">
-        <button class="ctl" data-add="cube"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="#EE8C3D"/></svg>方塊</button>
-        <button class="ctl" data-add="sphere"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#4A8FD9"/></svg>圓球</button>
-        <button class="ctl" data-add="cylinder"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#8CC24A"/><circle cx="12" cy="12" r="4" fill="#B9DA8C"/></svg>圓柱</button>
-        <button class="ctl" data-add="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#E8D6C2"/><circle cx="12" cy="12" r="5.5" fill="#FD8D33"/></svg>按鈕</button>
-        <button class="ctl" data-add="target"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#FFF4C7" stroke="#B5651D" stroke-width="2"/><text x="12" y="16" font-size="10" text-anchor="middle" fill="#1E2A2F">1</text></svg>目標點</button>
+        <button class="ctl" data-add="cube"><canvas data-model="obj_cube"></canvas><span>方塊</span></button>
+        <button class="ctl" data-add="sphere"><canvas data-model="obj_sphere"></canvas><span>圓球</span></button>
+        <button class="ctl" data-add="cylinder"><canvas data-model="obj_cylinder"></canvas><span>圓柱</span></button>
+        <button class="ctl" data-add="button"><canvas data-model="obj_button"></canvas><span>按鈕</span></button>
+        <button class="ctl" data-add="target"><canvas data-model="obj_target"></canvas><span>目標點</span></button>
       </div>
       <div class="mapmodes" id="mapModes">
         <button data-mode="move" class="on">移動</button>
@@ -266,10 +292,16 @@ a{color:var(--accent)}
     <p id="mapInfo" class="muted">—</p>
     <div class="objlist" id="itemList"></div>
   </section>
+  </div>
+</main>
 
-  <section class="span2" id="bubbleSec">
-    <h2 data-kicker="ADAPTIVE BUBBLE LAB">自適應泡泡</h2>
-    <p class="muted" style="margin-top:-4px">依 Pelosi 等人（Sci Rep 2024）的 Q-learning：在「做得到但有困難」的位置出更多泡泡。治療師設定的禁止區永遠不會出現泡泡。</p>
+<dialog id="more">
+  <div class="morehead"><b>詳細設定</b><button id="btnMoreClose" aria-label="關閉">✕</button></div>
+  <nav class="tabs" id="moreTabs">
+    <button data-tab="tBubble" id="tabBubble" class="hidden">自適應泡泡</button><button data-tab="tPlace" class="on">擺放工具</button><button data-tab="tTrunk">軀幹與伸手</button>
+    <button data-tab="tPhys">物理</button><button data-tab="tGrab">抓取</button><button data-tab="tPrompt">患者提示</button><button data-tab="tExport">紀錄</button>
+  </nav>
+  <div class="tab hidden" id="tBubble"><div id="bubbleSec"><p class="muted" style="margin-top:-4px">依 Pelosi 等人（Sci Rep 2024）的 Q-learning：在「做得到但有困難」的位置出更多泡泡。治療師設定的禁止區永遠不會出現泡泡。</p>
     <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <label>空間配置<select id="bLayout"><option value="table">桌面泡泡</option><option value="wall">垂直平面</option><option value="space">三維空間</option></select></label>
       <label>網格<select id="bGrid"><option value="product">產品 5×5×3</option><option value="paper">論文 8×8×4</option></select></label>
@@ -309,25 +341,8 @@ a{color:var(--accent)}
     </div>
     <div class="heat" id="heat"></div>
     <div class="legend"><span>低</span><i></i><span>高</span>　<span>斜線＝禁止　橘框＝暫停中（連續失敗）　黑框＝目前泡泡</span></div>
-  </section>
-</main>
-
-<dialog id="more">
-  <div class="morehead"><b>詳細設定</b><button id="btnMoreClose" aria-label="關閉">✕</button></div>
-  <nav class="tabs" id="moreTabs">
-    <button data-tab="tSubject" class="on">受試者</button><button data-tab="tPlace">擺放工具</button><button data-tab="tTrunk">軀幹與伸手</button>
-    <button data-tab="tPhys">物理</button><button data-tab="tGrab">抓取</button><button data-tab="tPrompt">患者提示</button><button data-tab="tExport">紀錄</button>
-  </nav>
-  <div class="tab" id="tSubject"><p class="muted" style="margin-top:0">選填。填寫後紀錄會以受試者編號存檔，不填也可以直接開始訓練。</p><div class="grid2">
-      <label>受試者編號 *<input id="sId" maxlength="40" placeholder="例如 S001"></label>
-      <label>年齡 *<input id="sAge" type="number" min="1" max="120" inputmode="numeric"></label>
-      <label>性別 *<select id="sSex"><option value="">請選擇</option><option value="male">男</option><option value="female">女</option><option value="other">其他</option><option value="undisclosed">不透露</option></select></label>
-      <label>慣用手<select id="sHand"><option value="">—</option><option value="right">右手</option><option value="left">左手</option><option value="ambi">雙手</option></select></label>
-      <label>患側<select id="sSide"><option value="">—</option><option value="left">左側</option><option value="right">右側</option><option value="both">雙側</option><option value="none">無</option></select></label>
-      <label>備註<input id="sNotes" maxlength="200"></label>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="primary ctl" id="btnSubject">儲存受試者資料</button><span id="subjectSaved" class="muted"></span></div></div>
-  <div class="tab hidden" id="tPlace">
+  </div></div>
+  <div class="tab" id="tPlace">
     <div><b style="font-size:14px">快速擺放（分級）</b>
         <div class="row" style="margin-top:6px">
           <select id="gSide"><option value="affected">患側</option><option value="midline">中線前方</option><option value="unaffected">健側</option><option value="cross">跨中線（伸向健側）</option><option value="all">扇形全部方向</option></select>
@@ -604,8 +619,9 @@ function onState(s) {
   const bub = s.taskKind === 'bubbles', isLab = s.lab && s.lab.kind && s.lab.kind === s.taskKind;
   $('tTouch').textContent = bub ? `${s.bubble.popped}/${s.bubble.done}` : isLab ? `${s.lab.successes}/${s.lab.goal}` : s.touches;
   $('tTouchLabel').textContent = bub ? '戳破／已出現' : isLab ? `完成／目標（未計 ${s.lab.misses}）` : '完成次數';
-  if (s.task !== 'idle' && $('taskKind').value !== s.taskKind) pickLevel(s.taskKind);
-  document.querySelectorAll('.level').forEach(b => b.disabled = s.task !== 'idle' || role !== 'controller');
+  if (s.task !== 'idle' && ($('taskKind').value !== s.taskKind || s.taskKind === 'equipment' && s.lab && s.lab.step && s.lab.step !== 'fit' && curItem && curItem.mode !== s.lab.step))
+    pickLevel(s.taskKind, s.taskKind === 'equipment' && s.lab && s.lab.step !== 'fit' ? s.lab.step : undefined);
+  lockLevels();
   const STEP = {button:'按鈕', knob:'旋鈕', lever:'拉桿', tap:'碰觸', slide:'滑動', place:'放置', move:'推／搬'};
   $('labNow').classList.toggle('hidden', !(isLab && s.task !== 'idle'));
   if (isLab) $('labNow').textContent = `${s.lab.title}　目前：${STEP[s.lab.step] || s.lab.step || '—'}　｜　患者看到：「${s.lab.prompt || '—'}」` +
@@ -620,6 +636,9 @@ function onState(s) {
   renderBubble(s);
   renderPlacement(s);
   renderItems(s);
+  const k = $('taskKind').value;
+  $('mapLevelNote').textContent = k === 'bubbles' ? '自適應泡泡在立體空間中出現，範圍請在「泡泡詳細設定」調整。'
+    : s.task === 'idle' ? (k === 'touch' ? '碰觸目標：從工具列拖「目標點」到桌面，頭顯中會立刻顯示。' : '灰色虛線：開始後器材的位置；開始後變成橘色虛線，可直接拖動。') : '';
   updateTaskButtons();
 }
 function updateTaskButtons() {
@@ -708,7 +727,7 @@ function svgPoint(evt) { const m = $('map'), p = m.createSVGPoint(); p.x = evt.c
 function renderPlacement(s) {
   const W = s.tableWidth || 0.9, D = s.tableDepth || 0.6, ri = reachInfo(s), aff = (s.subject && s.subject.affectedSide) || '';
   const targets = localTargets || s.targets || [];
-  const key = JSON.stringify([W, D, ri.origin, s.reach && s.reach.sectors, aff, targets, s.targetIndex, s.highlight, (s.objects || []).map(o => [o.id, o.kind, o.x.toFixed(3), o.z.toFixed(3)]), (s.items || []).map(o => [o.id, o.label, o.x.toFixed(3), o.z.toFixed(3)]), drag ? 1 : 0]);
+  const key = JSON.stringify([$('taskKind').value, $('labMode').value, $('labSide').value, W, D, ri.origin, s.reach && s.reach.sectors, aff, targets, s.targetIndex, s.highlight, (s.objects || []).map(o => [o.id, o.kind, o.x.toFixed(3), o.z.toFixed(3)]), (s.items || []).map(o => [o.id, o.label, o.x.toFixed(3), o.z.toFixed(3)]), drag ? 1 : 0]);
   if (!drag && key !== renderPlacement.key) {
     renderPlacement.key = key;
     const m = $('map'); m.innerHTML = '';
@@ -735,6 +754,11 @@ function renderPlacement(s) {
       el('circle', {cx: t.x, cy: -t.z, r: 0.03, fill: cur ? '#FFD34D' : '#FFF4C7', stroke: '#B5651D', 'stroke-width': cur ? 0.005 : 0.003}, g);
       const tx = el('text', {x: t.x - 0.007, y: -t.z + 0.009}, g); tx.textContent = i + 1; tx.style.fill = '#1E2A2F';
     });
+    // Before a level starts: where its pieces will go (dashed grey, not draggable).
+    if (!(s.items || []).length && s.task === 'idle') for (const o of levelPreview(s)) {
+      el('rect', {x: o.x - o.w / 2, y: -o.z - o.d / 2, width: o.w, height: o.d, rx: 0.008, fill: '#80756E14', stroke: '#80756E', 'stroke-width': 0.0025, 'stroke-dasharray': '0.008 0.006'}, m);
+      const tx = el('text', {x: o.x, y: -o.z + 0.01, 'text-anchor': 'middle'}, m); tx.textContent = o.label; tx.style.fill = '#80756E';
+    }
     // Pieces of the running level: footprint, label, draggable.
     (s.items || []).forEach(o => {
       const g = el('g', {'data-kind': 'item', 'data-id': o.id, style: 'cursor:grab'}, m);
@@ -777,6 +801,20 @@ function renderPlacement(s) {
       lo.disabled = de.disabled = role !== 'controller';
     }
   }
+}
+// Layout each level builds on the headset (same numbers as the level code), for the map before it starts.
+function levelPreview(s) {
+  const kind = $('taskKind').value, sg = $('labSide').value === 'left' ? -1 : 1, g = readGear();
+  const area = (x0, x1, z0, z1, label) => ({x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: Math.abs(x1 - x0), d: z1 - z0, label});
+  if (kind === 'physics') return [area(-0.2 * sg, 0.02 * sg, -0.1, 0.1, '方塊出現區'), {x: 0.21 * sg, z: 0.06, w: 0.12, d: 0.12, label: '綠色區域'}];
+  if (kind === 'mechanical') return [{x: -0.17 * sg, z: -0.02, w: 0.11, d: 0.11, label: '按鈕'}, {x: 0, z: 0.05, w: 0.12, d: 0.12, label: '旋鈕'}, {x: 0.19 * sg, z: -0.04, w: 0.05, d: 0.25, label: '拉桿'}];
+  if (kind === 'assembly') return [{x: 0.04 * sg, z: 0.13, w: 0.32, d: 0.105, label: '插孔板'}, area(-0.13 + 0.04 * sg, 0.13 + 0.04 * sg, -0.095, -0.055, '柱子')];
+  if (kind === 'tabletop') return [area(-0.22, 0.22, -0.1, 0.15, '圓點與圓盤出現區')];
+  if (kind === 'equipment') {
+    const m = $('labMode').value, wr = g.wheelRadius || 0.1, fp = {wheel: [wr * 2 + 0.12, wr * 2 + 0.12], box: [0.42, (g.boxStroke || 0.18) + 0.14], bike: [0.42, 0.24], stand: [0.36, 0.2], tower: [Math.max(0.42, (g.towerSpan || 0.2) + 0.22), 0.18]}[m] || [0.42, 0.18];
+    return [{x: 0, z: Math.min(g.reach || 0, (s.tableDepth || 0.6) / 2 - 0.17), w: fp[0], d: fp[1], label: (curItem && curItem.name) || '器材'}];
+  }
+  return [];
 }
 function sendTargets(list) { localTargets = list; send('targets.set', {points: list.map(p => ({kind: 'target', x: +p.x.toFixed(3), z: +p.z.toFixed(3)})), order: $('tOrder').value}); }
 $('map').addEventListener('pointerdown', e => {
@@ -969,22 +1007,18 @@ $('btnCalCancel').onclick = () => send('calibration.cancel');
 document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { const [dx, dy, dz, yaw] = b.dataset.adj.split(',').map(Number); send('calibration.adjust', {dx, dy, dz, yaw}); });
 const MODES = {equipment:[['ladder','上肢爬升架'],['wheel','肩臂桌輪'],['tower','垂直套環塔'],['bike','桌上手踏車'],['box','交替推拉箱'],['turn','前臂旋轉器'],['stand','站立桌 · 需實體支撐']], physics:[['','推或搬進綠區'],['stack','疊在另一塊上']], mechanical:[['','三種輪流'],['button','只練按鈕'],['knob','只練旋鈕'],['lever','只練拉桿']], assembly:[['','同顏色配對'],['any','任一洞皆可']], tabletop:[['','碰觸與滑動交替'],['tap','只碰觸'],['slide','只滑動']]};
 const LABS = new Set(Object.keys(MODES));
-const ICON = {
-  physics: '<rect x="6" y="18" width="14" height="14" rx="3"/><path d="M24 25h12m-4-4 4 4-4 4"/><rect x="28" y="33" width="10" height="2" rx="1"/>',
-  mechanical: '<circle cx="12" cy="26" r="6"/><path d="M12 20v-4"/><circle cx="31" cy="18" r="6"/><path d="M31 24v14M24 38h14"/>',
-  assembly: '<path d="M10 34h28"/><rect x="12" y="24" width="6" height="10" rx="2"/><rect x="21" y="14" width="6" height="12" rx="2"/><rect x="30" y="24" width="6" height="10" rx="2"/><path d="M24 10v-4"/>',
-  equipment: '<circle cx="24" cy="22" r="9"/><path d="M24 22l7-7M31 15h5M24 22l-7 7M17 29h-5M14 38h20"/>',
-  tabletop: '<path d="M6 34h36"/><circle cx="14" cy="28" r="4"/><circle cx="34" cy="28" r="6"/><path d="M19 28h8m-3-3 3 3-3 3"/>',
-  bubbles: '<circle cx="16" cy="18" r="7"/><circle cx="31" cy="14" r="5"/><circle cx="29" cy="30" r="8"/>',
-  touch: '<circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="6"/><circle cx="24" cy="24" r="1.5"/>'};
-document.querySelectorAll('.level').forEach(b => b.insertAdjacentHTML('afterbegin',
-  `<svg class="ico" viewBox="0 0 48 48" fill="none" stroke="#FD8D33" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON[b.dataset.kind] || ''}</svg>`));
 let calTune = false;
 function pickCal(mode) { $('calMode').value = mode; document.querySelectorAll('#calModes button').forEach(b => b.classList.toggle('on', b.dataset.cal === mode)); }
 document.querySelectorAll('#calModes button').forEach(b => b.onclick = () => pickCal(b.dataset.cal));
 pickCal('auto');
 $('btnCalTune').onclick = () => { calTune = true; if (state) onState(state); };
-$('btnMore').onclick = () => $('more').showModal();
+function openMore(tab) {
+  $('more').showModal();
+  const b = document.querySelector(`#moreTabs [data-tab="${tab}"]`);
+  if (b && !b.classList.contains('hidden')) b.click();
+}
+$('btnMore').onclick = () => openMore($('taskKind').value === 'bubbles' ? 'tBubble' : 'tPlace');
+$('btnLevelMore').onclick = () => openMore('tBubble');
 $('btnMoreClose').onclick = () => $('more').close();
 $('more').addEventListener('click', e => { if (e.target === $('more')) $('more').close(); });
 document.querySelectorAll('#moreTabs button').forEach(b => b.onclick = () => {
@@ -1047,22 +1081,76 @@ function showGearRows() {
 }
 document.querySelectorAll('#gearLevels button').forEach(b => b.onclick = () => setGear(b.dataset.level));
 setGear('medium');
-function pickLevel(kind) {
+// ---- level menu: categories, then levels, each a rotating 3D model
+const TREE = [
+  {id: 'gross', name: '桌面動作', desc: '推、搬、滑、碰', model: 'physics', items: [
+    {kind: 'physics', name: '推動與搬運', desc: '把方塊推或搬進綠區', model: 'physics'},
+    {kind: 'tabletop', name: '桌面接觸與滑動', desc: '碰圓點、推圓盤進綠圈', model: 'tabletop'},
+    {kind: 'touch', name: '碰觸目標', desc: '在空間擺放地圖放目標點', model: 'touch'}]},
+  {id: 'fine', name: '精細動作', desc: '按、轉、捏、插', model: 'mechanical', items: [
+    {kind: 'mechanical', name: '按鈕・旋鈕・拉桿', desc: '手指下壓、前臂旋轉、拉向自己', model: 'mechanical'},
+    {kind: 'assembly', name: '捏取與組裝', desc: '捏起柱子插進同色孔', model: 'assembly'}]},
+  {id: 'gear', name: '復健器材庫', desc: '七種器材，可調難度', model: 'bike', items: [
+    {kind: 'equipment', mode: 'ladder', name: '上肢爬升架', desc: '握橫桿換層', model: 'ladder'},
+    {kind: 'equipment', mode: 'wheel', name: '肩臂桌輪', desc: '握把手繞圈', model: 'wheel'},
+    {kind: 'equipment', mode: 'tower', name: '垂直套環塔', desc: '套環換桿', model: 'tower'},
+    {kind: 'equipment', mode: 'bike', name: '桌上手踏車', desc: '雙手轉曲柄', model: 'bike'},
+    {kind: 'equipment', mode: 'box', name: '交替推拉箱', desc: '滑座推到底再拉回', model: 'box'},
+    {kind: 'equipment', mode: 'turn', name: '前臂旋轉器', desc: '前臂內外轉', model: 'turn'},
+    {kind: 'equipment', mode: 'stand', name: '站立桌目標', desc: '需實體支撐', model: 'stand'}]},
+  {id: 'reach', name: '空間伸手', desc: '依動作品質調整', model: 'bubbles', items: [
+    {kind: 'bubbles', name: '自適應泡泡', desc: '在做得到但有困難處出泡泡', model: 'bubbles'}]}];
+let curCat = 'gross', curItem = null;
+function card(cls, title, desc, model) {
+  const b = document.createElement('button'); b.className = cls;
+  b.innerHTML = '<canvas></canvas><b></b><span></span>';
+  b.querySelector('b').textContent = title; b.querySelector('span').textContent = desc;
+  b.querySelector('canvas').dataset.model = model;
+  return b;
+}
+function renderCats() {
+  const box = $('cats'); box.innerHTML = '';
+  for (const c of TREE) {
+    const b = card('cat' + (c.id === curCat ? ' on' : ''), c.name, c.desc, c.model);
+    b.onclick = () => { if (b.disabled) return; curCat = c.id; renderCats(); const first = c.items[0]; pickLevel(first.kind, first.mode); };
+    box.appendChild(b);
+  }
+  const subs = $('subs'); subs.innerHTML = '';
+  for (const it of TREE.find(c => c.id === curCat).items) {
+    const b = card('sub' + (curItem === it ? ' on' : ''), it.name, it.desc, it.model);
+    b.onclick = () => { if (!b.disabled) pickLevel(it.kind, it.mode); };
+    subs.appendChild(b);
+  }
+  lockLevels();
+}
+function lockLevels() {
+  const busy = !state || state.task !== 'idle' || role !== 'controller';
+  document.querySelectorAll('.cat,.sub').forEach(b => b.disabled = !!state && busy);
+}
+function pickLevel(kind, mode) {
   $('taskKind').value = kind;
-  document.querySelectorAll('.level').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
+  const cat = TREE.find(c => c.items.some(i => i.kind === kind && (kind !== 'equipment' || i.mode === (mode || 'ladder'))));
+  curCat = cat.id; curItem = cat.items.find(i => i.kind === kind && (kind !== 'equipment' || i.mode === (mode || 'ladder')));
+  renderCats();
+  $('levelName').textContent = curItem.name;
   $('labOpts').classList.toggle('hidden', !LABS.has(kind));
   $('gearOpts').classList.toggle('hidden', kind !== 'equipment');
-  $('bubbleSec').classList.toggle('hidden', kind !== 'bubbles');
+  $('tabBubble').classList.toggle('hidden', kind !== 'bubbles');
+  $('btnLevelMore').classList.toggle('hidden', kind !== 'bubbles');
+  renderPlacement.key = null; if (state) renderPlacement(state);
   $('labMode').innerHTML = (MODES[kind] || []).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   $('labMode').onchange = () => {
-    $('labSide').parentElement.hidden = kind === 'equipment' && $('labMode').value !== 'wheel';
+    $('labSide').parentElement.style.display = kind === 'equipment' && $('labMode').value !== 'wheel' ? 'none' : '';
     showGearRows();
   };
+  if (kind === 'equipment') $('labMode').value = curItem.mode;
+  $('labMode').parentElement.style.display = kind === 'equipment' || (MODES[kind] || []).length < 2 ? 'none' : '';
   $('labMode').onchange();
   if (typeof updateTaskButtons === 'function' && state) updateTaskButtons();
 }
-document.querySelectorAll('.level').forEach(b => b.onclick = () => { if (!b.disabled) pickLevel(b.dataset.kind); });
 pickLevel('physics');
+['labSide','labMode'].forEach(id => $(id).addEventListener('change', () => { renderPlacement.key = null; if (state) renderPlacement(state); }));
+$('gearSliders').addEventListener('input', () => { renderPlacement.key = null; if (state) renderPlacement(state); });
 $('btnStart').onclick = () => {
   const kind = $('taskKind').value;
   const standing = kind === 'equipment' && $('labMode').value === 'stand';
@@ -1102,6 +1190,117 @@ setInterval(() => { if (ws && ws.readyState === 1 && role !== 'unpaired') ws.sen
 setSliders(DEFAULT_PHYS);
 setGrab({allowPinch: true, allowGrip: true, assist: false, pinchThreshold: 0.7, gripThreshold: 0.6, releaseRatio: 0.6, grabRadius: 0.04});
 connect();
+
+// ---- 3D level models: one hidden WebGL canvas draws each model and copies it into the cards.
+// Shapes and sizes follow the headset models (mm, y up, z away from the patient). No external library.
+const G3 = (() => {
+  const cv = document.createElement('canvas'); cv.width = 480; cv.height = 360;
+  const gl = cv.getContext('webgl', {antialias: true, preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: false});
+  if (!gl) return null;
+  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 m;varying vec3 vn;void main(){vn=normalize((m*vec4(n,0.)).xyz);gl_Position=mvp*vec4(p,1.);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 vn;uniform vec3 c;void main(){vec3 n=normalize(vn);float d=max(dot(n,normalize(vec3(.4,.9,.5))),0.);float s=smoothstep(.25,.35,d)*.35+smoothstep(.65,.75,d)*.15;vec3 col=c*(.6+s)+vec3(1.,.97,.92)*pow(max(n.y,0.),8.)*.05;gl_FragColor=vec4(col,1.);}'));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const A = {p: gl.getAttribLocation(prog, 'p'), n: gl.getAttribLocation(prog, 'n')}, U = {mvp: gl.getUniformLocation(prog, 'mvp'), m: gl.getUniformLocation(prog, 'm'), c: gl.getUniformLocation(prog, 'c')};
+  function mesh(pos, nor, idx) {
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(nor), gl.STATIC_DRAW);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    return {b, nb, ib, count: idx.length};
+  }
+  // Revolved profile around y: rings of [radius, height, normalR, normalY].
+  function lathe(profile, seg) {
+    const pos = [], nor = [], idx = [];
+    profile.forEach(([r, y, nr, ny]) => { for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(r * c, y, r * s); nor.push(nr * c, ny, nr * s); } });
+    for (let j = 0; j + 1 < profile.length; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + seg + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    return mesh(pos, nor, idx);
+  }
+  const cyl = lathe([[0, .5, 0, 1], [.5, .5, 0, 1], [.5, .5, 1, 0], [.5, -.5, 1, 0], [.5, -.5, 0, -1], [0, -.5, 0, -1]], 32);
+  const sph = lathe([...Array(17)].map((_, k) => { const t = Math.PI * k / 16, r = Math.sin(t), y = Math.cos(t); return [r * .5, y * .5, r, y]; }), 32);
+  const tor = lathe([...Array(17)].map((_, k) => { const t = Math.PI * 2 * k / 16, c = Math.cos(t), s = Math.sin(t); return [.375 + .125 * c, .125 * s, c, s]; }), 48);
+  const box = (() => { const pos = [], nor = [], idx = []; const F = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+    F.forEach((n, f) => { const u = n[0] ? [0,1,0] : [1,0,0], v = [n[1]*u[2]-n[2]*u[1], n[2]*u[0]-n[0]*u[2], n[0]*u[1]-n[1]*u[0]];
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a, b]) => { pos.push(.5*(n[0]+a*u[0]+b*v[0]), .5*(n[1]+a*u[1]+b*v[1]), .5*(n[2]+a*u[2]+b*v[2])); nor.push(...n); });
+      const o = f * 4; idx.push(o, o + 1, o + 2, o, o + 2, o + 3); });
+    return mesh(pos, nor, idx); })();
+  const SHAPE = {box, cyl, sph, tor};
+  const M = {
+    mul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; },
+    t(x, y, z) { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); },
+    s(x, y, z) { return new Float32Array([x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1]); },
+    rx(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); },
+    ry(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); },
+    rz(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]); },
+    persp(f, asp, n, fa) { const t = 1 / Math.tan(f / 2); return new Float32Array([t / asp,0,0,0, 0,t,0,0, 0,0,(fa + n) / (n - fa),-1, 0,0,2 * fa * n / (n - fa),0]); }};
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+  return {
+    draw(parts, angle) {
+      gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+      for (const [, p, z] of parts) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - z[k] / 2); hi[k] = Math.max(hi[k], p[k] + z[k] / 2); }
+      const c = lo.map((v, k) => (v + hi[k]) / 2), r = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
+      const fov = .6, dist = r / Math.sin(fov / 2) * .92;
+      const view = M.mul(M.t(0, 0, -dist), M.mul(M.rx(.5), M.mul(M.ry(angle), M.t(-c[0], -c[1], -c[2]))));
+      const vp = M.mul(M.persp(fov, cv.width / cv.height, dist * .1, dist * 3), view);
+      for (const [shape, p, z, col, axis] of parts) {
+        let m = M.mul(M.t(...p), axis === 'x' ? M.rz(Math.PI / 2) : axis === 'z' ? M.rx(Math.PI / 2) : M.t(0, 0, 0));
+        m = M.mul(m, axis === 'x' ? M.s(z[1], z[0], z[2]) : axis === 'z' ? M.s(z[0], z[2], z[1]) : M.s(...z));
+        const g = SHAPE[shape];
+        gl.bindBuffer(gl.ARRAY_BUFFER, g.b); gl.enableVertexAttribArray(A.p); gl.vertexAttribPointer(A.p, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, g.nb); gl.enableVertexAttribArray(A.n); gl.vertexAttribPointer(A.n, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib);
+        gl.uniformMatrix4fv(U.m, false, m); gl.uniformMatrix4fv(U.mvp, false, M.mul(vp, m));
+        const h = parseInt(col.slice(1), 16); gl.uniform3f(U.c, (h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255);
+        gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_SHORT, 0);
+      }
+      return cv;
+    }};
+})();
+const NAVY = '#30455C', STEEL = '#98B7C8', IVORY = '#FEEEDD', MINT = '#21CFA2', ORANGE = '#FD8D33', SKY = '#4A8FD9', GOLD = '#F2B33D', RED = '#F2414F', SAND = '#E8CFBC', TEAL = '#2FA89A', LEFT = '#4A8FD9', RIGHT = '#FD8D33';
+// parts: [shape, centre mm, size mm (cyl: diameter, height, diameter), colour, axis for cylinders]
+const tile = (w = 320, d = 220) => [['box', [0, 6, 0], [w, 12, d], SAND]];
+const base = (w, d) => [['box', [0, 10, 0], [w - 6, 14, d - 6], NAVY], ['box', [0, 21, 0], [w, 18, d], IVORY]];
+const MODELS = {
+  physics: [...tile(), ['box', [-75, 47, -25], [70, 70, 70], SKY], ['box', [-15, 42, 45], [60, 60, 60], GOLD], ['box', [85, 14, 10], [120, 4, 120], MINT]],
+  tabletop: [...tile(), ['cyl', [-85, 16, -20], [80, 8, 80], ORANGE], ['cyl', [-5, 18, 35], [60, 12, 60], SKY], ['tor', [90, 20, 20], [110, 110, 110], MINT]],
+  touch: [...tile(), ['cyl', [-90, 15, 30], [70, 6, 70], '#FFF4C7'], ['tor', [-90, 18, 30], [80, 80, 80], ORANGE], ['cyl', [10, 15, -40], [70, 6, 70], '#FFF4C7'], ['tor', [10, 18, -40], [80, 80, 80], ORANGE], ['cyl', [100, 15, 40], [70, 6, 70], '#FFF4C7'], ['tor', [100, 18, 40], [80, 80, 80], ORANGE]],
+  mechanical: [...tile(360, 240), ['cyl', [-110, 17, 0], [110, 10, 110], SAND], ['cyl', [-110, 35, 0], [75, 26, 75], RED], ['cyl', [0, 15, 40], [120, 8, 120], SAND], ['cyl', [0, 42, 40], [55, 46, 55], IVORY],
+    ['box', [110, 20, -10], [35, 12, 200], SAND], ['cyl', [110, 62, 40], [12, 80, 12], NAVY], ['sph', [110, 108, 40], [50, 50, 50], SKY]],
+  assembly: [...tile(360, 260), ['box', [0, 30, 50], [320, 36, 110], SAND], ['cyl', [-100, 49, 50], [40, 3, 40], NAVY], ['cyl', [0, 49, 50], [40, 3, 40], NAVY], ['cyl', [100, 49, 50], [40, 3, 40], NAVY],
+    ['cyl', [-100, 47, -70], [32, 70, 32], SKY], ['cyl', [0, 47, -70], [32, 70, 32], GOLD], ['cyl', [100, 47, -70], [32, 70, 32], MINT]],
+  ladder: [...base(420, 174), ...[-1, 1].flatMap(s => [['box', [s * 156, 200, 28], [34, 345, 35], STEEL], ['box', [s * 156, 50, 28], [60, 42, 92], NAVY],
+    ...[0, 1, 2, 3, 4].map(j => ['box', [s * 156, 76 + j * 65, -13], [30, 16, 76], IVORY])]), ['box', [0, 376, 28], [344, 24, 32], NAVY],
+    ['cyl', [0, 224, -32], [19, 380, 19], STEEL, 'x'], ['cyl', [-85, 224, -32], [34, 102, 34], LEFT, 'x'], ['cyl', [85, 224, -32], [34, 102, 34], RIGHT, 'x']],
+  wheel: [...base(320, 320), ['cyl', [0, 40, 0], [284, 20, 284], NAVY], ['cyl', [0, 51, 0], [267, 8, 267], STEEL], ['box', [0, 69, -30], [36, 16, 170], NAVY], ['cyl', [0, 69, 0], [66, 32, 66], STEEL], ['cyl', [0, 122, -100], [34, 86, 34], RIGHT]],
+  tower: [...base(420, 174), ...[-1, 1].flatMap(s => [['cyl', [s * 100, 37, 0], [121, 14, 121], NAVY], ['cyl', [s * 100, 110, 0], [24, 147, 24], STEEL]]),
+    ['tor', [-100, 57, 0], [100, 100, 100], SKY], ['tor', [100, 57, 0], [100, 100, 100], GOLD], ['tor', [-100, 83, 0], [100, 100, 100], ORANGE]],
+  bike: [...base(420, 236), ['box', [0, 102, 0], [84, 150, 100], NAVY], ['cyl', [0, 161, 0], [157, 91, 157], IVORY, 'x'], ['cyl', [0, 161, 0], [34, 150, 34], STEEL, 'x'],
+    ['box', [-70, 161, 36], [17, 30, 101], LEFT], ['box', [70, 161, -36], [17, 30, 101], RIGHT], ['cyl', [-137, 161, 72], [34, 86, 34], LEFT, 'x'], ['cyl', [137, 161, -72], [34, 86, 34], RIGHT, 'x']],
+  box: [...base(420, 320), ...[-1, 1].flatMap(s => [['box', [s * 96, 63, 0], [156, 16, 300], STEEL], ['box', [s * 96, 92, s * 40], [137, 32, 78], IVORY],
+    ['box', [s * 96 - 53, 128, s * 40], [17, 68, 32], s < 0 ? LEFT : RIGHT], ['box', [s * 96 + 53, 128, s * 40], [17, 68, 32], s < 0 ? LEFT : RIGHT], ['cyl', [s * 96, 159, s * 40], [34, 106, 34], s < 0 ? LEFT : RIGHT, 'x']])],
+  turn: [...base(420, 174), ...[-1, 1].flatMap(s => [['box', [s * 100, 80, 29], [65, 100, 49], STEEL], ['cyl', [s * 100, 134, 26], [177, 48, 177], NAVY, 'z'], ['cyl', [s * 100, 134, -10], [119, 11, 119], STEEL, 'z'],
+    ['cyl', [s * 100, 134, -35], [34, 98, 34], s < 0 ? LEFT : RIGHT]])],
+  stand: [['box', [0, -14, 0], [386, 28, 232], IVORY], ...[0, 1, 2].flatMap(i => [['cyl', [(i - 1) * 125, 5, i === 1 ? 45 : -45], [96, 10, 96], NAVY], ['cyl', [(i - 1) * 125, 15, i === 1 ? 45 : -45], [82, 10, 82], [SKY, GOLD, ORANGE][i]]])],
+  obj_cube: [['box', [0, 25, 0], [50, 50, 50], '#EE8C3D']],
+  obj_sphere: [['sph', [0, 25, 0], [50, 50, 50], SKY]],
+  obj_cylinder: [['cyl', [0, 13, 0], [50, 26, 50], '#8CC24A']],
+  obj_button: [['cyl', [0, 6, 0], [78, 12, 78], SAND], ['cyl', [0, 21, 0], [60, 18, 60], ORANGE]],
+  obj_target: [['cyl', [0, 2, 0], [70, 4, 70], '#FFF4C7'], ['tor', [0, 4, 0], [80, 80, 80], ORANGE]],
+  bubbles: [...tile(), ['sph', [-70, 120, 0], [110, 110, 110], SKY], ['sph', [75, 170, 40], [80, 80, 80], ORANGE], ['sph', [10, 80, -50], [60, 60, 60], MINT]]};
+(function spin(t) {
+  if (G3 && !document.hidden) {
+    document.querySelectorAll('#levelSec canvas[data-model], #palette canvas[data-model]').forEach((c, i) => {
+      const r = c.getBoundingClientRect(); if (!r.width) return;
+      const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const on = c.parentElement.classList.contains('on');
+      const src = G3.draw(MODELS[c.dataset.model] || [], (on ? t / 1600 : t / 5000) + i * .7 - .5);
+      const g = c.getContext('2d'); g.clearRect(0, 0, w, h); g.drawImage(src, 0, 0, w, h);
+    });
+  }
+  requestAnimationFrame(spin);
+})(0);
 </script>
 </body>
 </html>

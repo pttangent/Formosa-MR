@@ -128,9 +128,34 @@ namespace Formosa.MR.Rehabilitation
             }
         }
 
+        // Every therapist-placed touch target is marked on the table (numbered order), so the patient and the
+        // therapist see the whole layout; the active one is the full target. Hidden during other levels.
+        readonly List<Transform> targetMarks = new List<Transform>();
+        public int TargetMarksShown { get; private set; }
+        void ShowTargetMarks()
+        {
+            bool show = calibrated && tableVisual && tableVisual.activeSelf && (TaskState == "idle" || TaskKind == "touch");
+            int n = show ? TargetPoints.Count : 0;
+            while (targetMarks.Count < n)
+            {
+                var m = Fx.Make(PrimitiveType.Cylinder, tableAnchor, Vector3.zero, new Vector3(.06f, .0015f, .06f), Palette.Gold);
+                m.name = "Target mark";
+                Fx.Ring(m.transform);
+                targetMarks.Add(m.transform);
+            }
+            for (int i = 0; i < targetMarks.Count; i++)
+            {
+                bool on = i < n && !(TaskKind == "touch" && touchState == "running" && i == targetIndex);
+                targetMarks[i].gameObject.SetActive(on);
+                if (on) targetMarks[i].localPosition = new Vector3(TargetPoints[i].x, .002f, TargetPoints[i].y);
+            }
+            TargetMarksShown = n;
+        }
+
         void Update()
         {
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(Time.unscaledDeltaTime, 1e-4f), 0.05f);
+            ShowTargetMarks();
             if (Hands != null)
             {
                 if (Calibrator.Stage == "waiting_for_hands" || Calibrator.Stage == "sampling")
