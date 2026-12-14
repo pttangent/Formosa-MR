@@ -11,9 +11,16 @@ namespace Formosa.MR.Rehabilitation
     public sealed class PatientDisplay : MonoBehaviour
     {
         public Transform head;
+        [Tooltip("Once the table is calibrated the panel becomes a low sign at the table's far edge: visible while looking at the table, never between the eyes and the work area.")]
+        public Transform table;
+        public GameObject tableVisual;
+        public RectTransform anchorPanel;          // the panel placed at the sign position (instruction panel)
+        public float tableScale = 0.0006f, headScale = 0.001f;
+        public float signHeight = 0.14f, signBehind = 0.05f;
         public Text instructionText;
         public GameObject instructionPanel;
         public Text statusText;
+        public GameObject statusPill;
         public float distance = 0.9f;
 
         public string CurrentInstruction { get; private set; } = "";
@@ -35,6 +42,7 @@ namespace Formosa.MR.Rehabilitation
             if (!statusText) return;
             var c = cloud == "online" ? "（雲端）" : cloud == "connecting" ? "（雲端連線中…）" : cloud == "error" ? "（雲端無法連線）" : "";
             statusText.text = paired ? "治療師已連線" + c : "";
+            if (statusPill) statusPill.SetActive(paired);
         }
 
         public void SetPaired(bool value)
@@ -58,10 +66,32 @@ namespace Formosa.MR.Rehabilitation
             hideAt = -1;
         }
 
+        public bool OnTable => table && tableVisual && tableVisual.activeInHierarchy;
+
+        /// <summary>Pose of the table sign: centred beyond the far edge, raised a little, tilted to face the eyes.</summary>
+        public Pose TableSignPose()
+        {
+            float halfD = tableVisual.transform.localScale.z * RehabSceneController.DefaultTableSize.y * 0.5f;
+            var p = table.TransformPoint(new Vector3(0, signHeight, halfD + signBehind));
+            var look = p - head.position;
+            var rot = Quaternion.LookRotation(look.sqrMagnitude > 1e-6f ? look : table.forward, Vector3.up);
+            // the canvas pivot is its centre; move it so the anchor panel lands on the sign point
+            var off = anchorPanel ? (Vector3)(anchorPanel.anchoredPosition * tableScale) : Vector3.zero;
+            return new Pose(p - rot * off, rot);
+        }
+
         void LateUpdate()
         {
             if (hideAt > 0 && Time.time >= hideAt) ClearInstruction();
             if (!head) return;
+            if (OnTable)
+            {
+                var sign = TableSignPose();
+                transform.localScale = Vector3.one * tableScale;
+                transform.SetPositionAndRotation(Vector3.Lerp(transform.position, sign.position, Time.deltaTime * 4f), Quaternion.Slerp(transform.rotation, sign.rotation, Time.deltaTime * 4f));
+                return;
+            }
+            transform.localScale = Vector3.one * headScale;
             var want = TargetPose();
             // lazy follow: only re-centre when the head turned away
             if (Vector3.Angle(Flat(head.forward), Flat(transform.position - head.position)) > 35f || (transform.position - want.position).magnitude > 0.6f)

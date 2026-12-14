@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Formosa.MR.AdaptiveBubble;
 using Formosa.MR.HandPhysics;
 using Formosa.MR.HandTracking;
+using Formosa.MR.Labs;
 using Formosa.MR.RemoteControl;
 using UnityEngine;
 
@@ -26,6 +27,13 @@ namespace Formosa.MR.Rehabilitation
         public MonoBehaviour handSourceBehaviour; // OvrHandSource in the headset build
         public TableDetector detector;         // automatic table search (MRUK scene / depth)
         public BubbleGame bubbles;             // Adaptive Bubble Lab
+        public Fx fx;                          // success / contact feedback, fingertip shadows
+        public bool autoSurface = true;        // keep the virtual table top on the real one (SurfaceRefiner)
+
+        Lab lab;
+        public Lab ActiveLab => lab;
+        public readonly SurfaceRefiner Refiner = new SurfaceRefiner();
+        int labReps = 12; string labSide = "right", labMode = "";
 
         public IHandSource Hands { get; set; }
         public readonly TableCalibrator Calibrator = new TableCalibrator();
@@ -33,7 +41,7 @@ namespace Formosa.MR.Rehabilitation
         // task (touch targets on the table)
         string touchState = "idle";
         public string TaskKind { get; private set; } = "touch";
-        public string TaskState => TaskKind == "bubbles" && bubbles ? bubbles.State : touchState;
+        public string TaskState => TaskKind == "bubbles" && bubbles ? bubbles.State : lab != null && TaskKind == lab.Kind ? lab.State : touchState;
         public string QTableDirectory;   // set by the session host (persistentDataPath/qtables)
         public string LayoutDirectory;   // set by the session host (persistentDataPath/layouts)
 
@@ -96,6 +104,7 @@ namespace Formosa.MR.Rehabilitation
             if (targetHit) ring.GetComponent<Renderer>().sharedMaterial = targetHit;
             ring.SetActive(false);
             highlightRing = ring.transform;
+            if (fx) { fx.Hands = Hands; fx.table = tableAnchor; }
             if (bubbles) { bubbles.table = tableAnchor; bubbles.Hands = Hands; bubbles.Finished += () => { if (display) display.ShowInstruction($"完成！共戳破 {bubbles.Popped} 顆泡泡", 6); }; }
             foreach (var g in Grabbers)
             {
@@ -132,8 +141,18 @@ namespace Formosa.MR.Rehabilitation
                     if (ok) pushers[i].GetComponent<Rigidbody>().MovePosition(h.palm);
                 }
             }
+            if (autoSurface && calibrated && Calibrator.Stage == "done" || autoSurface && calibrated && Calibrator.Stage == "none") RefineSurface(Time.deltaTime);
             TickTask(Time.deltaTime);
             TickAssist(Time.time, Time.deltaTime);
+        }
+
+        /// <summary>Applies the fingertip-contact height correction (also callable from tests).</summary>
+        public float RefineSurface(float dt)
+        {
+            var vs = tableVisual ? tableVisual.transform.localScale : Vector3.one;
+            float shift = Refiner.Step(Hands, tableAnchor, new Vector2(vs.x * DefaultTableSize.x, vs.z * DefaultTableSize.y), dt);
+            if (shift != 0) { tableAnchor.position += tableAnchor.up * shift; adjustBase = new Pose(tableAnchor.position, tableAnchor.rotation); }
+            return shift;
         }
 
         void FixedUpdate()
@@ -267,6 +286,7 @@ namespace Formosa.MR.Rehabilitation
             var rb = go.AddComponent<Rigidbody>();
             ApplyTo(rb);
             objects[id] = rb; objectKinds[id] = kind;
+            Fx.Shadow(go.transform, size * 1.5f);
             return id;
         }
 
@@ -317,6 +337,29 @@ namespace Formosa.MR.Rehabilitation
             if (TaskState != "idle") { error = "task_active"; return false; }
             SetTrunkBaseline();   // seated posture at the start of the set
             Trunk.ResetEvents();
+            if (LabCatalog.IsLab(kind))
+            {
+                if (!tableVisual || !tableVisual.activeSelf) { error = "calibration_required"; return false; }
+                lab?.End();
+                lab = LabCatalog.Create(kind);
+                var vs = tableVisual.transform.localScale;
+                var ctx = new LabContext
+                {
+                    table = tableAnchor, hands = Hands, grab = grab,
+                    tableSize = new Vector2(vs.x * DefaultTableSize.x, vs.z * DefaultTableSize.y),
+                    targets = TargetPoints, targetOrder = TargetOrder,
+                    postureOk = () => !(TrunkConfig.strict && Trunk.Over),
+                    say = (t, sec) => { if (display) display.ShowInstruction(t, sec); },
+                    configureBody = ApplyTo,
+                    isHeld = rb => Grabbers[0].Held == rb || Grabbers[1].Held == rb,
+                    side = labSide, mode = labMode,
+                };
+                TaskKind = kind;
+                lab.Scored += (l, what, at) => Touches = l.Successes;
+                lab.Begin(ctx, labReps);
+                Touches = 0;
+                return true;
+            }
             if (kind == "bubbles")
             {
                 if (!bubbles) { error = "bubbles_unavailable"; return false; }
@@ -340,6 +383,7 @@ namespace Formosa.MR.Rehabilitation
         {
             if (TaskState != "running") return;
             if (TaskKind == "bubbles") bubbles.Pause();
+            else if (lab != null && TaskKind == lab.Kind) lab.Pause();
             else { touchState = "paused"; if (target) target.gameObject.SetActive(false); }
             if (display) display.ShowInstruction("訓練暫停，請放鬆", 0);
         }
@@ -348,6 +392,7 @@ namespace Formosa.MR.Rehabilitation
         {
             if (TaskState != "paused") return;
             if (TaskKind == "bubbles") bubbles.Resume();
+            else if (lab != null && TaskKind == lab.Kind) lab.Resume();
             else { touchState = "running"; if (target) target.gameObject.SetActive(true); }
             if (display) display.ClearInstruction();
         }
@@ -355,6 +400,7 @@ namespace Formosa.MR.Rehabilitation
         public void StopTask()
         {
             if (TaskState == "idle") return;
+            if (lab != null && TaskKind == lab.Kind) { lab.End(); if (display) display.ShowInstruction($"訓練結束，{lab.Title} 完成 {lab.Successes} 次", 5); return; }
             if (TaskKind == "bubbles") { bubbles.Stop(); if (display) display.ShowInstruction($"訓練結束，戳破 {bubbles.Popped}/{bubbles.Done} 顆", 5); return; }
             touchState = "idle";
             if (target) target.gameObject.SetActive(false);
@@ -405,17 +451,23 @@ namespace Formosa.MR.Rehabilitation
         }
 
         /// <summary>Advances the task; also callable from tests with an explicit dt.</summary>
+        public void ConfigureLab(int reps, string side, string mode) { labReps = Mathf.Clamp(reps, 1, 200); labSide = side == "left" ? "left" : "right"; labMode = mode ?? ""; }
+
         public void TickTask(float dt)
         {
+            if (lab != null && TaskKind == lab.Kind) { lab.Tick(dt); if (lab.State != "idle") TaskSeconds = lab.Seconds; Touches = lab.Successes; return; }
             if (hitFlash > 0 && (hitFlash -= dt) <= 0 && target) target.GetComponent<Renderer>().sharedMaterial = targetIdle;
             if (TaskKind != "touch" || touchState != "running" || Hands == null || !target) return;
             TaskSeconds += dt;
             var t = tableAnchor.InverseTransformPoint(target.position);
             for (int i = 0; i < 2; i++)
             {
-                if (!Hands.TryGetPalm((Side)i, out var p)) continue;
-                var lp = tableAnchor.InverseTransformPoint(p);
-                if (lp.y < TouchHeight && new Vector2(lp.x - t.x, lp.z - t.z).magnitude < physics.targetRadius)
+                if (!Hands.TryGetHand((Side)i, out var hs)) continue;
+                var lp = tableAnchor.InverseTransformPoint(hs.palm);
+                var tipL = tableAnchor.InverseTransformPoint(hs.indexTip);
+                bool palmHit = lp.y < TouchHeight && new Vector2(lp.x - t.x, lp.z - t.z).magnitude < physics.targetRadius;
+                bool tipHit = tipL.y < 0.025f && new Vector2(tipL.x - t.x, tipL.z - t.z).magnitude < physics.targetRadius;
+                if (palmHit || tipHit)
                 {
                     if (TrunkConfig.strict && Trunk.Over)
                     {
@@ -426,6 +478,7 @@ namespace Formosa.MR.Rehabilitation
                     }
                     Touches++;
                     if (targetHit) { target.GetComponent<Renderer>().sharedMaterial = targetHit; hitFlash = 0.25f; }
+                    Fx.Success(target.position, Palette.Teal);
                     PlaceTarget();
                     break;
                 }
@@ -649,6 +702,12 @@ namespace Formosa.MR.Rehabilitation
             s.calibrationQuality = Calibrator.Quality;
             var tp = tableAnchor.position;
             s.tableX = tp.x; s.tableY = tp.y; s.tableZ = tp.z; s.tableYaw = tableAnchor.eulerAngles.y;
+            if (lab != null)
+            {
+                s.lab.kind = lab.Kind; s.lab.title = lab.Title; s.lab.step = lab.Step; s.lab.prompt = lab.Prompt;
+                s.lab.successes = lab.Successes; s.lab.misses = lab.Misses; s.lab.goal = lab.Goal; s.lab.seconds = lab.Seconds;
+            }
+            s.lab.surfaceShift = Refiner.TotalShift;
             s.task = TaskState; s.taskKind = TaskKind; s.taskSeconds = TaskKind == "bubbles" && bubbles ? bubbles.Elapsed : TaskSeconds; s.touches = Touches;
             if (bubbles) FillBubble(s.bubble);
             FillAssist(s);

@@ -25,6 +25,8 @@ public class RehabSessionTests
         public void ClearInstruction() { LastInstruction = null; }
         public string Kind = ""; public SubjectInfo Subj; public BubbleSettings Bubble; public int[] Forbidden; public int Next = -1; public bool QReset;
         public bool StartTask(string kind, out string error) { error = null; Kind = kind; TaskState = "running"; return true; }
+        public int LabReps; public string LabSide, LabMode;
+        public void ConfigureLab(int reps, string side, string mode) { LabReps = reps; LabSide = side; LabMode = mode; }
         public void SetSubject(SubjectInfo s) => Subj = s;
         public BubbleSettings ApplyBubbleSettings(BubbleSettings b, out string error) { error = TaskState != "idle" ? "task_active" : null; if (error == null) Bubble = b.Clamped(); return Bubble; }
         public void SetBubbleForbidden(int[] cells) => Forbidden = cells;

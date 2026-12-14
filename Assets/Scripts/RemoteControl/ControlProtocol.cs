@@ -64,7 +64,9 @@ namespace Formosa.MR.RemoteControl
         public PhysicsParams physics;         // physics.update
         public GrabParams grab;               // interaction.update
         public string source = "";            // view.set: off | headset | virtual
-        public string taskKind = "";          // task.start: touch | bubbles
+        public string taskKind = "";          // task.start: touch | bubbles | physics | mechanical | assembly | tabletop
+        public int reps;                      // task.start (labs): successes per set, 0 = default 12
+        public string side = "";              // task.start (labs): trained side left | right
         public BubbleSettings bubble;         // bubble.settings
         public int[] cells;                   // bubble.cells: forbidden cell indices
         public int cell = -1;                 // bubble.next
@@ -148,6 +150,18 @@ namespace Formosa.MR.RemoteControl
     public class ObjectState { public int id; public string kind; public float x, y, z; }
 
     [Serializable]
+    public class LabState
+    {
+        public string kind = "";
+        public string title = "";
+        public string step = "";       // current sub-task (button / knob / lever, tap / slide, ...)
+        public string prompt = "";
+        public int successes, misses, goal;
+        public float seconds;
+        public float surfaceShift;     // automatic table-height correction so far (m)
+    }
+
+    [Serializable]
     public class StateMessage
     {
         public string type = "state";
@@ -163,7 +177,8 @@ namespace Formosa.MR.RemoteControl
         public float tableWidth, tableDepth;  // m
         public float tableX, tableY, tableZ, tableYaw;
         public string task = "idle";          // idle | running | paused
-        public string taskKind = "touch";      // touch | bubbles
+        public string taskKind = "touch";      // touch | bubbles | physics | mechanical | assembly | tabletop
+        public LabState lab = new LabState();
         public BubbleState bubble = new BubbleState();
         public PlacedItem[] targets = new PlacedItem[0];   // therapist-placed touch targets (empty = random)
         public string targetOrder = "sequence";

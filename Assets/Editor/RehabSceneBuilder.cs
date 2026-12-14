@@ -115,6 +115,7 @@ public static class RehabSceneBuilder
 
         // --- patient display (world-space canvas)
         var display = BuildDisplay(centerEye);
+        display.table = table; display.tableVisual = visual;
 
         // --- scene controller + session host
         var rehab = new GameObject("MRRehabilitation");
@@ -131,6 +132,13 @@ public static class RehabSceneBuilder
 
         // --- start menu: 直接開始 / 連結治療師 (fingertip buttons)
         BuildStartMenu(centerEye, ctrl, host);
+
+        // --- feedback: success rings, sounds, fingertip shadows on the table
+        var fx = new GameObject("Feedback").AddComponent<Formosa.MR.Labs.Fx>();
+        fx.solid = Mat("LabSolid", Color.white, false);
+        fx.glow = Mat("LabGlow", new Color(1, 1, 1, 0.85f), true);
+        fx.table = table;
+        ctrl.fx = fx;
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         Debug.Log($"[RehabSceneBuilder] Saved {ScenePath}");
@@ -188,101 +196,77 @@ public static class RehabSceneBuilder
 
     static StartMenu BuildStartMenu(Transform head, RehabSceneController ctrl, SessionHost host)
     {
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         var root = new GameObject("StartMenu", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         root.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
         var rt = (RectTransform)root.transform;
-        rt.sizeDelta = new Vector2(400, 300);
-        rt.localScale = Vector3.one * 0.001f;   // 1 px = 1 mm: buttons are finger-sized
+        rt.sizeDelta = new Vector2(440, 360);
+        rt.localScale = Vector3.one * 0.001f;   // 1 px = 1 mm: buttons are fingertip-sized (≥ 60 mm wide)
         rt.position = new Vector3(0, 1.1f, 0.42f);
         var m = root.AddComponent<StartMenu>();
         m.head = head; m.scene = ctrl; m.host = host;
 
-        Text MakeText(Transform parent, string text, int size, Vector2 pos, Vector2 box, Color c)
+        Transform Panel(string name, Vector2 size)
         {
-            var go = new GameObject("Text", typeof(RectTransform), typeof(Text));
-            var r = (RectTransform)go.transform; r.SetParent(parent, false); r.anchoredPosition = pos; r.sizeDelta = box;
-            var t = go.GetComponent<Text>(); t.font = font; t.fontSize = size; t.alignment = TextAnchor.MiddleCenter; t.color = c; t.text = text;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
-            return t;
+            var holder = FormosaUiKit.Rect(name, root.transform, Vector2.zero, size);
+            FormosaUiKit.LipCard("Card", holder, Vector2.zero, size, FormosaUiKit.Page, 28, 8);
+            return holder;
         }
-        GameObject Panel(string name, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            var r = (RectTransform)go.transform; r.SetParent(root.transform, false); r.sizeDelta = size;
-            go.GetComponent<Image>().color = new Color(0.1f, 0.13f, 0.15f, 0.88f);
-            return go;
-        }
-        StartMenu.Button Button(GameObject panel, string action, string label, Vector2 pos, Vector2 size, int fontSize = 22)
-        {
-            var go = new GameObject("Btn_" + action, typeof(RectTransform), typeof(Image));
-            var r = (RectTransform)go.transform; r.SetParent(panel.transform, false); r.anchoredPosition = pos; r.sizeDelta = size;
-            var img = go.GetComponent<Image>(); img.color = m.idle;
-            var b = new StartMenu.Button { action = action, rect = r, image = img, label = MakeText(go.transform, label, fontSize, Vector2.zero, size, Color.white) };
-            m.buttons.Add(b);
-            return b;
-        }
-        var white = Color.white; var dim = new Color(1, 1, 1, 0.7f);
 
-        var main = Panel("MainPanel", new Vector2(360, 230)); m.mainPanel = main;
-        MakeText(main.transform, "Formosa MR 復健", 22, new Vector2(0, 88), new Vector2(340, 30), white);
-        Button(main, "local", "直接開始", new Vector2(-88, 5), new Vector2(160, 100), 26);
-        Button(main, "connect", "連結治療師", new Vector2(88, 5), new Vector2(160, 100), 26);
-        MakeText(main.transform, "用食指輕觸按鈕", 16, new Vector2(0, -85), new Vector2(340, 24), dim);
+        // --- main: two big choices
+        var main = Panel("MainPanel", new Vector2(400, 260)); m.mainPanel = main.gameObject;
+        FormosaUiKit.Heading(main, "FORMOSA MR", "手部復健訓練", 90, 350);
+        FormosaUiKit.Button(m, main, "local", "直接開始", "自己練習・調試", new Vector2(-92, -10), new Vector2(170, 110), true, 24);
+        FormosaUiKit.Button(m, main, "connect", "連結治療師", "掃描治療師的 QR", new Vector2(92, -10), new Vector2(170, 110), false, 24);
+        FormosaUiKit.Label(main, "伸出食指，輕輕點一下按鈕", 13, new Vector2(0, -100), new Vector2(350, 20), FormosaUiKit.Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
 
-        var connect = Panel("ConnectPanel", new Vector2(360, 230)); m.connectPanel = connect;
-        MakeText(connect.transform, "連結治療師", 22, new Vector2(0, 88), new Vector2(340, 30), white);
-        m.connectStatus = MakeText(connect.transform, "", 18, new Vector2(0, 25), new Vector2(330, 90), white);
-        Button(connect, "rescan", "重新掃描", new Vector2(-80, -70), new Vector2(140, 60));
-        Button(connect, "cancel", "返回", new Vector2(80, -70), new Vector2(140, 60));
+        // --- connect: scanning status
+        var connect = Panel("ConnectPanel", new Vector2(400, 260)); m.connectPanel = connect.gameObject;
+        FormosaUiKit.Heading(connect, "CONNECT", "連結治療師", 90, 350);
+        var statusCard = FormosaUiKit.Box("Status", connect, new Vector2(0, 8), new Vector2(350, 84), FormosaUiKit.Card, 18);
+        m.connectStatus = FormosaUiKit.Label(statusCard.transform, "", 16, Vector2.zero, new Vector2(330, 76), FormosaUiKit.Ink, TextAnchor.MiddleCenter, FontStyle.Normal);
+        FormosaUiKit.Button(m, connect, "rescan", "重新掃描", null, new Vector2(-88, -82), new Vector2(160, 56), true);
+        FormosaUiKit.Button(m, connect, "cancel", "返回", null, new Vector2(88, -82), new Vector2(160, 56), false);
 
-        var local = Panel("LocalPanel", new Vector2(390, 280)); m.localPanel = local;
-        m.localStatus = MakeText(local.transform, "", 17, new Vector2(0, 112), new Vector2(370, 30), white);
-        Button(local, "cal_auto", "自動找桌面", new Vector2(-125, 55), new Vector2(115, 60), 18);
-        Button(local, "cal_hands", "手掌校準", new Vector2(0, 55), new Vector2(115, 60), 18);
-        Button(local, "cal_ok", "確認桌面", new Vector2(125, 55), new Vector2(115, 60), 18);
-        Button(local, "touch", "碰觸目標", new Vector2(-125, -15), new Vector2(115, 60), 18);
-        Button(local, "bubbles", "自適應泡泡", new Vector2(0, -15), new Vector2(115, 60), 18);
-        m.localPauseLabel = Button(local, "pause", "暫停", new Vector2(125, -15), new Vector2(115, 60), 18).label;
-        Button(local, "stop", "結束訓練", new Vector2(-65, -90), new Vector2(115, 55), 18);
-        Button(local, "menu", "回主選單", new Vector2(65, -90), new Vector2(115, 55), 18);
+        // --- local: table + five levels + session controls (docks at the table's left edge while training)
+        var local = Panel("LocalPanel", new Vector2(420, 350)); m.localPanel = local.gameObject;
+        FormosaUiKit.Label(local, "自己練習", 12, new Vector2(0, 156), new Vector2(380, 18), FormosaUiKit.Accent, TextAnchor.MiddleLeft);
+        m.localStatus = FormosaUiKit.Label(local, "", 16, new Vector2(0, 134), new Vector2(380, 24), FormosaUiKit.Ink, TextAnchor.MiddleLeft);
+        FormosaUiKit.Label(local, "桌面", 12, new Vector2(0, 106), new Vector2(380, 18), FormosaUiKit.Muted, TextAnchor.MiddleLeft, FontStyle.Normal);
+        FormosaUiKit.Button(m, local, "cal_auto", "自動找桌面", null, new Vector2(-128, 76), new Vector2(118, 46), false, 16);
+        FormosaUiKit.Button(m, local, "cal_hands", "手掌校準", null, new Vector2(0, 76), new Vector2(118, 46), false, 16);
+        FormosaUiKit.Button(m, local, "cal_ok", "確認桌面", null, new Vector2(128, 76), new Vector2(118, 46), false, 16);
+        FormosaUiKit.Label(local, "關卡", 12, new Vector2(0, 42), new Vector2(380, 18), FormosaUiKit.Muted, TextAnchor.MiddleLeft, FontStyle.Normal);
+        FormosaUiKit.Button(m, local, "task:physics", "推動搬運", "Hand Physics", new Vector2(-128, 4), new Vector2(118, 62), true, 18);
+        FormosaUiKit.Button(m, local, "task:mechanical", "按鈕旋鈕", "Mechanical", new Vector2(0, 4), new Vector2(118, 62), true, 18);
+        FormosaUiKit.Button(m, local, "task:assembly", "捏取組裝", "Assembly", new Vector2(128, 4), new Vector2(118, 62), true, 18);
+        FormosaUiKit.Button(m, local, "task:tabletop", "桌面滑動", "Tabletop", new Vector2(-64, -70), new Vector2(118, 62), true, 18);
+        FormosaUiKit.Button(m, local, "task:bubbles", "自適應泡泡", "Bubble Lab", new Vector2(64, -70), new Vector2(118, 62), true, 18);
+        m.localPauseLabel = FormosaUiKit.Button(m, local, "pause", "暫停", null, new Vector2(-128, -138), new Vector2(118, 44), false, 16).label;
+        FormosaUiKit.Button(m, local, "stop", "結束訓練", null, new Vector2(0, -138), new Vector2(118, 44), false, 16);
+        FormosaUiKit.Button(m, local, "menu", "主選單", null, new Vector2(128, -138), new Vector2(118, 44), false, 16);
         return m;
     }
 
     static PatientDisplay BuildDisplay(Transform head)
     {
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         var root = new GameObject("PatientDisplay", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         root.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
         var rt = (RectTransform)root.transform;
-        rt.sizeDelta = new Vector2(700, 700);
-        rt.localScale = Vector3.one * 0.001f;   // 1 px = 1 mm
+        rt.sizeDelta = new Vector2(700, 300);
+        rt.localScale = Vector3.one * 0.001f;
         rt.position = new Vector3(0, 1.25f, 0.9f);
-
-        Text MakeText(Transform parent, string name, int size, Vector2 pos, Vector2 box, TextAnchor align)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            var r = (RectTransform)go.transform; r.SetParent(parent, false); r.anchoredPosition = pos; r.sizeDelta = box;
-            var t = go.GetComponent<Text>(); t.font = font; t.fontSize = size; t.alignment = align; t.color = Color.white;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
-            return t;
-        }
-        GameObject Panel(string name, Vector2 pos, Vector2 size, Color bg)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            var r = (RectTransform)go.transform; r.SetParent(root.transform, false); r.anchoredPosition = pos; r.sizeDelta = size;
-            go.GetComponent<Image>().color = bg;
-            return go;
-        }
-
         var d = root.AddComponent<PatientDisplay>();
         d.head = head;
-        var inst = Panel("InstructionPanel", new Vector2(0, 260), new Vector2(680, 120), new Color(0.12f, 0.16f, 0.18f, 0.85f));
-        d.instructionPanel = inst;
-        d.instructionText = MakeText(inst.transform, "InstructionText", 44, Vector2.zero, new Vector2(650, 110), TextAnchor.MiddleCenter);
-
-        d.statusText = MakeText(root.transform, "StatusText", 20, new Vector2(0, -330), new Vector2(600, 30), TextAnchor.MiddleCenter);
-        d.statusText.color = new Color(1, 1, 1, 0.7f);
+        // instruction sign: cream card, ink text, orange kicker — sits at the table's far edge once calibrated
+        var holder = FormosaUiKit.Rect("InstructionPanel", root.transform, Vector2.zero, new Vector2(640, 120));
+        FormosaUiKit.LipCard("Card", holder, Vector2.zero, new Vector2(640, 120), FormosaUiKit.Page, 30, 8);
+        FormosaUiKit.Label(holder, "FORMOSA MR", 14, new Vector2(-250, 40), new Vector2(120, 20), FormosaUiKit.Accent, TextAnchor.MiddleLeft);
+        d.instructionPanel = holder.gameObject;
+        d.anchorPanel = holder;
+        d.instructionText = FormosaUiKit.Label(holder, "", 38, new Vector2(0, -6), new Vector2(600, 90), FormosaUiKit.Ink);
+        var pill = FormosaUiKit.Box("StatusPill", root.transform, new Vector2(0, 92), new Vector2(240, 34), FormosaUiKit.Chip, 17);
+        d.statusText = FormosaUiKit.Label(pill.transform, "", 16, Vector2.zero, new Vector2(230, 30), FormosaUiKit.Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
+        d.statusPill = pill.gameObject;
         return d;
     }
 }

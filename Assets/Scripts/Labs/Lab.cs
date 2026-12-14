@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using Formosa.MR.HandPhysics;
+using Formosa.MR.HandTracking;
+using UnityEngine;
+
+namespace Formosa.MR.Labs
+{
+    /// <summary>What a level gets from the scene. Positions are table-local metres (x right, y up, z away from the patient).</summary>
+    public sealed class LabContext
+    {
+        public Transform table;
+        public Vector2 tableSize = new Vector2(0.9f, 0.6f);
+        public IHandSource hands;
+        public GrabParams grab = new GrabParams();
+        public List<Vector2> targets = new List<Vector2>();   // therapist-placed points (Tabletop Lab taps)
+        public string targetOrder = "sequence";
+        public Func<bool> postureOk = () => true;              // trunk monitor in strict mode
+        public Action<string, float> say = (t, s) => { };      // patient instruction
+        public Action<Rigidbody> configureBody = rb => { };    // physics settings from the therapist
+        public Func<Rigidbody, bool> isHeld = rb => false;     // a hand is holding it (HandGrabber)
+        public string side = "right";                          // affected / trained side
+        public string mode = "";                               // level-specific variant
+        public int seed = Environment.TickCount;
+    }
+
+    /// <summary>
+    /// One training level on the calibrated table. Levels build their own objects under a root parented to the table,
+    /// read hands every frame and call Score() on each success. Pausing hides the root (physics freezes with it).
+    /// </summary>
+    public abstract class Lab
+    {
+        public abstract string Kind { get; }     // protocol taskKind
+        public abstract string Title { get; }    // shown to patient and therapist
+        public string State { get; private set; } = "idle";   // idle | running | paused
+        public int Successes { get; private set; }
+        public int Misses { get; protected set; }
+        public int Goal { get; private set; } = 12;
+        public float Seconds { get; private set; }
+        public string Step { get; protected set; } = "";       // current sub-task, e.g. "button"
+        public string Prompt { get; protected set; } = "";     // current instruction
+        public event Action<Lab, string, Vector3> Scored;
+        public event Action<Lab> Finished;
+
+        protected LabContext ctx;
+        protected Transform root;
+        protected System.Random rng;
+
+        public void Begin(LabContext c, int goal = 12)
+        {
+            End();
+            ctx = c; rng = new System.Random(c.seed);
+            Goal = Mathf.Clamp(goal, 1, 200); Successes = 0; Misses = 0; Seconds = 0;
+            root = new GameObject(Kind + "Lab").transform;
+            root.SetParent(c.table, false);
+            State = "running";
+            Build();
+            Next();
+        }
+
+        public void Tick(float dt)
+        {
+            if (State != "running" || !root) return;
+            Seconds += dt;
+            Update(dt);
+        }
+
+        public void Pause() { if (State != "running") return; State = "paused"; if (root) root.gameObject.SetActive(false); }
+        public void Resume() { if (State != "paused") return; State = "running"; if (root) root.gameObject.SetActive(true); }
+
+        public void End()
+        {
+            if (State == "idle" && !root) return;
+            State = "idle";
+            if (root) Fx.DestroyNow(root.gameObject);
+            root = null;
+        }
+
+        protected abstract void Build();
+        protected abstract void Next();
+        protected abstract void Update(float dt);
+
+        protected void Say(string text, float seconds = 0) { Prompt = text; ctx.say(text, seconds); }
+
+        /// <returns>false when the set is complete (the level has ended).</returns>
+        protected bool Score(Vector3 world, string what)
+        {
+            if (!ctx.postureOk())
+            {
+                Misses++;
+                Fx.Fail(world);
+                ctx.say("身體坐正，用手臂伸過去", 3);
+                return true;
+            }
+            Successes++;
+            Fx.Success(world, Palette.Teal);
+            Scored?.Invoke(this, what, world);
+            if (Successes >= Goal)
+            {
+                ctx.say($"完成！{Title} 共 {Successes} 次", 6);
+                End();
+                Finished?.Invoke(this);
+                return false;
+            }
+            return true;
+        }
+
+        // ------------------------------------------------------------ helpers
+        protected Vector3 W(Vector3 local) => ctx.table.TransformPoint(local);
+        protected Vector3 L(Vector3 world) => ctx.table.InverseTransformPoint(world);
+        protected float Rand(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+        protected float SideSign => ctx.side == "left" ? -1f : 1f;
+
+        protected IEnumerable<HandSample> Hands()
+        {
+            if (ctx.hands == null) yield break;
+            for (int i = 0; i < 2; i++) if (ctx.hands.TryGetHand((Side)i, out var h)) yield return h;
+        }
+
+        protected static float FlatDist(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+        protected GameObject Part(PrimitiveType t, Vector3 local, Vector3 scale, Color c, bool glow = false) => Fx.Make(t, root, local, scale, c, false, glow);
+
+        /// <summary>Gentle breathing scale for the thing the patient should act on next.</summary>
+        protected static void Pulse(Transform t, Vector3 baseScale, float amount = 0.08f)
+        {
+            if (t) t.localScale = baseScale * (1f + amount * (0.5f + 0.5f * Mathf.Sin(Time.time * 5f)));
+        }
+    }
+
+    public static class LabCatalog
+    {
+        public static readonly string[] Kinds = { "physics", "mechanical", "assembly", "tabletop" };
+        public static bool IsLab(string kind) => Array.IndexOf(Kinds, kind) >= 0;
+
+        public static Lab Create(string kind)
+        {
+            switch (kind)
+            {
+                case "physics": return new HandPhysicsLab();
+                case "mechanical": return new MechanicalLab();
+                case "assembly": return new AssemblyLab();
+                case "tabletop": return new TabletopLab();
+                default: return null;
+            }
+        }
+    }
+}

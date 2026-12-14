@@ -6,54 +6,67 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MR Control Web · Formosa</title>
 <style>
-:root{--bg:#F4F1EC;--card:#FFFFFF;--ink:#1E2A2F;--muted:#6B7780;--line:#E2DDD5;--accent:#1F6F68;--accent-ink:#fff;--warn:#B5651D;--bad:#B3261E;--ok:#2E7D4F;--soft:#EAF3F1}
+/* Formosa Sport Companion language: warm cream page, peach cards with a hard lip, orange pill buttons, heavy type */
+:root{--bg:#FEF8F4;--card:#FEEEDD;--inner:#FFE3CC;--chip:#F0E5DD;--ink:#474747;--muted:#80756E;--line:#F0E5DD;--accent:#FD8D33;--accent-drop:#D56B26;--accent-soft:#FEAA66;--action:#954900;--card-drop:#E8CFBC;--pill-drop:#E0C6B0;--accent-ink:#fff;--warn:#954900;--bad:#BA1A1A;--ok:#28643B;--soft:#FFE3CC;--grad:linear-gradient(90deg,#FF8A3D,#F2414F)}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.45 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
-header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 14px calc(10px) 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-header h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.04em;margin-right:auto}
-.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:#ffffff1f;white-space:nowrap}
-.pill.ok{background:#2E7D4F}.pill.bad{background:#B3261E}.pill.warn{background:#B5651D}
-main{max-width:1180px;margin:0 auto;padding:12px;display:grid;gap:12px;grid-template-columns:1fr}
+body{margin:0;font:600 15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:rgba(254,248,244,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--ink);padding:12px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;font-weight:900;margin:0;margin-right:auto;letter-spacing:.02em}
+header h1 small{display:block;font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.12em}
+.pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--ink);white-space:nowrap}
+.pill.ok{background:#E1F1DF;color:#28643B}.pill.bad{background:#FFE2DD;color:#BA1A1A}.pill.warn{background:#FFF0D6;color:#954900}
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:1fr}
 @media(min-width:900px){main{grid-template-columns:1.25fr 1fr}.span2{grid-column:1/-1}}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-section h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600;letter-spacing:.06em}
+section{background:var(--card);border-radius:24px;padding:18px;box-shadow:0 4px 0 0 var(--card-drop)}
+section h2{font-size:19px;margin:0 0 12px;color:var(--ink);font-weight:900}
+section h2::before{content:attr(data-kicker);display:block;font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.12em}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
-input,select,textarea{font:inherit;color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:700}
+input,select,textarea{font:inherit;font-weight:600;color:var(--ink);padding:10px 12px;border:2px solid var(--chip);border-radius:14px;background:#fff;min-height:46px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent-soft)}
 textarea{min-height:60px;resize:vertical}
-button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-button.danger{background:var(--bad);border-color:var(--bad);color:#fff}
-button:disabled{opacity:.4;cursor:not-allowed}
-.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
-.stat div{background:var(--soft);border-radius:10px;padding:8px 10px}
-.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:900;min-height:46px;padding:0 18px;border-radius:999px;border:0;background:var(--bg);color:var(--action);cursor:pointer;box-shadow:0 4px 0 0 var(--pill-drop);transition:transform .06s,box-shadow .06s}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 0 var(--pill-drop)}
+button.primary{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}
+button.primary:active:not(:disabled){box-shadow:0 2px 0 0 var(--accent-drop)}
+button.danger{background:#BA1A1A;color:#fff;box-shadow:0 4px 0 0 #8A1212}
+button:disabled{background:#EDE3DA;color:#B3A89F;box-shadow:none;cursor:not-allowed}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.stat div{background:var(--inner);border-radius:18px;padding:10px 12px}
+.stat b{display:block;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--muted)}
 .muted{color:var(--muted);font-size:13px}
-.preview{background:#11181b;border-radius:10px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#8aa;overflow:hidden}
+.preview{background:#2A1A0E;border-radius:18px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#8aa;overflow:hidden}
 .preview img{width:100%;height:100%;object-fit:contain}
 .slider{display:grid;grid-template-columns:7em 1fr 4em;gap:8px;align-items:center;font-size:14px}
 .slider output{text-align:right;font-variant-numeric:tabular-nums}
 .pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px}
 .pad button{padding:0}
-.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
-.progress i{display:block;height:100%;background:var(--accent);width:0}
+.progress{height:10px;background:var(--chip);border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--grad);width:0}
 #pair{max-width:420px;margin:12vh auto;text-align:center}
 #pair input{font-size:32px;letter-spacing:.4em;text-align:center;width:100%}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.level{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:96px;padding:12px 14px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 4px 0 0 var(--card-drop)}
+.level i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
+.level b{font-size:16px;font-weight:900}.level span{font-size:12px;font-weight:600;color:var(--muted)}
+.level.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}.level.on i,.level.on span{color:#fff}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.labnow{background:#fff;border-radius:16px;padding:10px 14px;font-weight:800}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{font-weight:500}
-#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:12px 20px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1}#toast.bad{background:var(--bad)}
 .hidden{display:none!important}
 .objlist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-.objlist div{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:8px;padding:4px 4px 4px 10px;font-size:14px}
+.objlist div{display:flex;justify-content:space-between;align-items:center;background:var(--inner);border-radius:14px;padding:4px 4px 4px 10px;font-size:14px}
 .objlist button{min-height:34px}
 a{color:var(--accent)}
-#map{width:100%;max-height:520px;background:#FBFAF7;border:1px solid var(--line);border-radius:12px;touch-action:none;user-select:none}
-#map text{font-size:.028px;fill:#6B7780;font-family:inherit}
+#map{width:100%;max-height:520px;background:#FFFDFB;border:2px solid var(--chip);border-radius:18px;touch-action:none;user-select:none}
+#map text{font-size:.028px;fill:#80756E;font-family:inherit}
 .mapmodes{display:flex;gap:6px;flex-wrap:wrap}
-.mapmodes button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mapmodes button.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 0 var(--accent-drop)}
 .trunkbar{position:relative;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
 .trunkbar i{position:absolute;left:0;top:0;bottom:0;background:var(--ok)}
 .trunkbar.over i{background:var(--bad)}
@@ -65,13 +78,13 @@ a{color:var(--accent)}
 .slice .c.cool{border-color:#B5651D}
 .slice .c.cur{border-color:#1E2A2F;box-shadow:0 0 0 2px #fff inset}
 .legend{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:6px}
-.legend i{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#EAF3F1,#1F6F68)}
+.legend i{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#FFE3CC,#FD8D33)}
 @media(max-width:420px){.slice .c{width:24px;height:24px;font-size:10px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>FORMOSA · MR CONTROL</h1>
+  <h1><small>FORMOSA · MR CONTROL</small>治療師控制台</h1>
   <span id="pLink" class="pill">未連線</span>
   <span id="pRole" class="pill">—</span>
   <span id="pHands" class="pill">手部 —</span>
@@ -82,7 +95,7 @@ a{color:var(--accent)}
 
 <div id="pair" class="hidden">
   <section>
-    <h2>連結頭顯</h2>
+    <h2 data-kicker="PAIR">連結頭顯</h2>
     <p>在頭顯中選「<b>連結治療師</b>」，再看向這個 QR 碼。</p>
     <canvas id="qr" width="264" height="264" style="display:block;margin:12px auto;background:#fff;border-radius:8px;image-rendering:pixelated"></canvas>
     <p class="muted" style="text-align:center">配對碼 <b id="pairCode"></b>　<span id="pairWhere"></span></p>
@@ -97,7 +110,7 @@ a{color:var(--accent)}
   </section>
 
   <section>
-    <h2>受試者資料</h2>
+    <h2 data-kicker="SUBJECT">受試者資料</h2>
     <div class="grid2">
       <label>受試者編號 *<input id="sId" maxlength="40" placeholder="例如 S001"></label>
       <label>年齡 *<input id="sAge" type="number" min="1" max="120" inputmode="numeric"></label>
@@ -110,7 +123,7 @@ a{color:var(--accent)}
   </section>
 
   <section>
-    <h2>頭顯畫面</h2>
+    <h2 data-kicker="VIEW">頭顯畫面</h2>
     <div class="preview" id="preview"><span>畫面關閉</span></div>
     <div class="row" style="margin-top:8px">
       <button class="primary ctl" id="btnViewHeadset">患者實際畫面</button>
@@ -121,7 +134,7 @@ a{color:var(--accent)}
   </section>
 
   <section>
-    <h2>桌面校準</h2>
+    <h2 data-kicker="CALIBRATION">桌面校準</h2>
     <div class="row">
       <select id="calMode" style="flex:1"><option value="auto">自動偵測桌面</option><option value="both_hands">雙手平放</option><option value="one_hand">單手平放（患側無法張開時）</option><option value="manual">治療師手動放置</option></select>
       <button class="primary ctl" id="btnCal">開始校準</button>
@@ -144,8 +157,22 @@ a{color:var(--accent)}
   </section>
 
   <section>
-    <h2>訓練</h2>
-    <div class="row" style="margin-bottom:8px"><select id="taskKind" style="flex:1"><option value="touch">碰觸目標</option><option value="bubbles">自適應泡泡 Adaptive Bubble Lab</option></select></div>
+    <h2 data-kicker="TRAINING">訓練</h2>
+    <div class="levels" id="levels">
+      <button class="level" data-kind="physics"><i>HAND PHYSICS LAB</i><b>推動與搬運</b><span>手掌推、抓起方塊放進綠區</span></button>
+      <button class="level" data-kind="mechanical"><i>MECHANICAL LAB</i><b>按鈕・旋鈕・拉桿</b><span>手指下壓、前臂旋轉、拉向自己</span></button>
+      <button class="level" data-kind="assembly"><i>ASSEMBLY LAB</i><b>捏取與組裝</b><span>捏起小柱子放進同色洞</span></button>
+      <button class="level" data-kind="tabletop"><i>TABLETOP LAB</i><b>桌面接觸與滑動</b><span>碰觸圓點、壓著桌面推圓盤</span></button>
+      <button class="level" data-kind="bubbles"><i>ADAPTIVE BUBBLE LAB</i><b>自適應泡泡</b><span>依動作品質調整位置</span></button>
+      <button class="level" data-kind="touch"><i>TABLETOP · 擺放</i><b>碰觸目標</b><span>治療師擺放的點，含軀幹監測</span></button>
+    </div>
+    <select id="taskKind" class="hidden"><option value="physics"></option><option value="mechanical"></option><option value="assembly"></option><option value="tabletop"></option><option value="bubbles"></option><option value="touch"></option></select>
+    <div class="grid3" id="labOpts">
+      <label>每組次數<input id="labReps" type="number" min="1" max="200" value="12"></label>
+      <label>訓練側<select id="labSide"><option value="right">右側</option><option value="left">左側</option></select></label>
+      <label>玩法<select id="labMode"></select></label>
+    </div>
+    <p id="labNow" class="labnow hidden"></p>
     <div class="stat">
       <div><b id="tState">—</b><span>狀態</span></div>
       <div><b id="tTouch">0</b><span id="tTouchLabel">完成次數</span></div>
@@ -161,7 +188,7 @@ a{color:var(--accent)}
   </section>
 
   <section class="span2" id="placeSec">
-    <h2>擺放與協助 · 治療師決定物件與目標的位置</h2>
+    <h2 data-kicker="PLACEMENT">擺放與協助</h2>
     <p class="muted" style="margin-top:-4px">俯視桌面（下方是患者）。拖曳物件或目標即可在頭顯中移動；虛線圈為患者伸手範圍的 50%／80%／100%。</p>
     <div class="mapmodes" id="mapModes">
       <button data-mode="move" class="on">移動</button>
@@ -219,7 +246,7 @@ a{color:var(--accent)}
   </section>
 
   <section class="span2" id="bubbleSec">
-    <h2>自適應泡泡 · ADAPTIVE BUBBLE LAB</h2>
+    <h2 data-kicker="ADAPTIVE BUBBLE LAB">自適應泡泡</h2>
     <p class="muted" style="margin-top:-4px">依 Pelosi 等人（Sci Rep 2024）的 Q-learning：在「做得到但有困難」的位置出更多泡泡。治療師設定的禁止區永遠不會出現泡泡。</p>
     <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <label>空間配置<select id="bLayout"><option value="table">桌面泡泡</option><option value="wall">垂直平面</option><option value="space">三維空間</option></select></label>
@@ -260,14 +287,14 @@ a{color:var(--accent)}
   </section>
 
   <section>
-    <h2>物理參數</h2>
+    <h2 data-kicker="PHYSICS">物理參數</h2>
     <div id="sliders"></div>
     <div class="row" style="margin-top:8px"><button class="primary ctl" id="btnPhys">套用</button><button class="ctl" id="btnPhysReset">恢復預設</button><span id="physNote" class="muted"></span></div>
     <p class="muted">質量等為虛擬物理，裸手互動不會產生真實阻力。</p>
   </section>
 
   <section>
-    <h2>抓取條件</h2>
+    <h2 data-kicker="GRAB">抓取條件</h2>
     <div class="row" style="gap:16px">
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gPinch" style="min-height:auto"> 捏取（拇指＋食指）</label>
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="gGrip" style="min-height:auto"> 握取（整手）</label>
@@ -284,7 +311,7 @@ a{color:var(--accent)}
   </section>
 
   <section>
-    <h2>桌面物件</h2>
+    <h2 data-kicker="OBJECTS">桌面物件</h2>
     <div class="row">
       <select id="objKind"><option value="cube">積木</option><option value="sphere">球</option><option value="cylinder">圓柱</option></select>
       <label style="flex-direction:row;align-items:center">左右<input id="objX" type="number" step="0.05" value="0" style="width:80px"></label>
@@ -297,7 +324,7 @@ a{color:var(--accent)}
   </section>
 
   <section>
-    <h2>患者提示</h2>
+    <h2 data-kicker="PROMPT">患者提示</h2>
     <div class="chips" id="presets"></div>
     <div class="row" style="margin-top:8px">
       <input id="instText" maxlength="120" placeholder="自訂提示文字" style="flex:1">
@@ -308,7 +335,7 @@ a{color:var(--accent)}
   </section>
 
   <section>
-    <h2>紀錄匯出</h2>
+    <h2 data-kicker="EXPORT">紀錄匯出</h2>
     <div class="row"><button id="btnSessions">列出紀錄</button><span class="muted">紀錄存在頭顯中，可直接下載 JSONL。</span></div>
     <div id="sessions" class="objlist"></div>
   </section>
@@ -497,10 +524,14 @@ function onState(s) {
     + (st === 'none' && s.calibrationError ? `　自動偵測失敗：${CALERR[s.calibrationError] || s.calibrationError}` : '');
   $('calBar').style.width = (st === 'done' ? 100 : Math.round(s.calibrationProgress * 100)) + '%';
   $('tState').textContent = TASK[s.task] || s.task; $('tTime').textContent = fmtTime(s.taskSeconds);
-  const bub = s.taskKind === 'bubbles';
-  $('tTouch').textContent = bub ? `${s.bubble.popped}/${s.bubble.done}` : s.touches; $('tTouchLabel').textContent = bub ? '戳破／已出現' : '完成次數';
-  if (s.task !== 'idle') $('taskKind').value = s.taskKind;
-  $('taskKind').disabled = s.task !== 'idle' || role !== 'controller';
+  const bub = s.taskKind === 'bubbles', isLab = s.lab && s.lab.kind && s.lab.kind === s.taskKind;
+  $('tTouch').textContent = bub ? `${s.bubble.popped}/${s.bubble.done}` : isLab ? `${s.lab.successes}/${s.lab.goal}` : s.touches;
+  $('tTouchLabel').textContent = bub ? '戳破／已出現' : isLab ? `完成／目標（未計 ${s.lab.misses}）` : '完成次數';
+  if (s.task !== 'idle' && $('taskKind').value !== s.taskKind) pickLevel(s.taskKind);
+  document.querySelectorAll('.level').forEach(b => b.disabled = s.task !== 'idle' || role !== 'controller');
+  const STEP = {button:'按鈕', knob:'旋鈕', lever:'拉桿', tap:'碰觸', slide:'滑動', place:'放置', move:'推／搬'};
+  $('labNow').classList.toggle('hidden', !(isLab && s.task !== 'idle'));
+  if (isLab) $('labNow').textContent = `${s.lab.title}　目前：${STEP[s.lab.step] || s.lab.step || '—'}　｜　患者看到：「${s.lab.prompt || '—'}」`;
   $('instNow').textContent = s.instruction || '—';
   if (s.view === 'off' && $('preview').querySelector('img')) $('preview').innerHTML = '<span>畫面關閉</span>';
   $('viewNote').textContent = s.view === 'headset' ? (VIEWST[s.viewStatus] || s.viewStatus) : s.view === 'virtual' ? '僅虛擬物件（不含透視背景）' : '「患者實際畫面」含透視背景；第一次開啟時，需有人在頭顯中按「開始」允許分享。';
@@ -612,13 +643,13 @@ function renderPlacement(s) {
       el('rect', {x: aff === 'left' ? -W / 2 : 0, y: -D / 2, width: W / 2, height: D, fill: '#F6E7D8'}, m);
       el('text', {x: aff === 'left' ? -W / 2 + 0.02 : W / 2 - 0.12, y: -D / 2 + 0.04}, m).textContent = '患側';
     }
-    el('rect', {x: -W / 2, y: -D / 2, width: W, height: D, fill: 'none', stroke: '#1F6F68', 'stroke-width': 0.004, rx: 0.01}, m);
+    el('rect', {x: -W / 2, y: -D / 2, width: W, height: D, fill: 'none', stroke: '#FD8D33', 'stroke-width': 0.004, rx: 0.01}, m);
     el('line', {x1: 0, y1: -D / 2, x2: 0, y2: D / 2, stroke: '#9AA5AB', 'stroke-width': 0.002, 'stroke-dasharray': '0.01 0.01'}, m);
     // reach rings (50/80/100% of the measured envelope)
     for (const pct of [0.5, 0.8, 1]) {
       const pts = [];
       for (let a = -90; a <= 90; a += 5) { const d = ri.at(a) * pct, rad = a * Math.PI / 180; pts.push(`${ri.origin.x + Math.sin(rad) * d},${-(ri.origin.z + Math.cos(rad) * d)}`); }
-      el('polyline', {points: pts.join(' '), fill: 'none', stroke: pct === 1 ? '#1F6F68' : '#7FB3AD', 'stroke-width': 0.003, 'stroke-dasharray': pct === 1 ? '' : '0.012 0.008'}, m);
+      el('polyline', {points: pts.join(' '), fill: 'none', stroke: pct === 1 ? '#FD8D33' : '#FEAA66', 'stroke-width': 0.003, 'stroke-dasharray': pct === 1 ? '' : '0.012 0.008'}, m);
       const lab = el('text', {x: ri.origin.x + 0.005, y: -(ri.origin.z + ri.at(0) * pct) - 0.006}, m); lab.textContent = Math.round(pct * 100) + '%';
     }
     el('path', {d: `M ${ri.origin.x - 0.08} ${-ri.origin.z + 0.04} A 0.08 0.08 0 0 1 ${ri.origin.x + 0.08} ${-ri.origin.z + 0.04} Z`, fill: '#1E2A2F'}, m);
@@ -804,7 +835,21 @@ $('btnCal').onclick = () => send('calibration.start', {mode: $('calMode').value}
 $('btnCalOk').onclick = () => send('calibration.confirm');
 $('btnCalCancel').onclick = () => send('calibration.cancel');
 document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { const [dx, dy, dz, yaw] = b.dataset.adj.split(',').map(Number); send('calibration.adjust', {dx, dy, dz, yaw}); });
-$('btnStart').onclick = () => send('task.start', {taskKind: $('taskKind').value});
+const MODES = {physics:[['','推或搬進綠區'],['stack','疊在另一塊上']], mechanical:[['','三種輪流'],['button','只練按鈕'],['knob','只練旋鈕'],['lever','只練拉桿']], assembly:[['','同顏色配對'],['any','任一洞皆可']], tabletop:[['','碰觸與滑動交替'],['tap','只碰觸'],['slide','只滑動']]};
+const LABS = new Set(Object.keys(MODES));
+function pickLevel(kind) {
+  $('taskKind').value = kind;
+  document.querySelectorAll('.level').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
+  $('labOpts').classList.toggle('hidden', !LABS.has(kind));
+  $('labMode').innerHTML = (MODES[kind] || []).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  if (typeof updateTaskButtons === 'function' && state) updateTaskButtons();
+}
+document.querySelectorAll('.level').forEach(b => b.onclick = () => { if (!b.disabled) pickLevel(b.dataset.kind); });
+pickLevel('physics');
+$('btnStart').onclick = () => {
+  const kind = $('taskKind').value;
+  send('task.start', LABS.has(kind) ? {taskKind: kind, reps: +$('labReps').value || 12, side: $('labSide').value, mode: $('labMode').value} : {taskKind: kind});
+};
 $('btnPause').onclick = () => send('task.pause');
 $('btnResume').onclick = () => send('task.resume');
 $('btnStop').onclick = () => { if (confirm('結束這次訓練？')) send('task.stop'); };

@@ -180,9 +180,13 @@ namespace Formosa.MR.RemoteControl
                     if (!scene.IsCalibrated) { error = "calibration_required"; break; }
                     if (scene.TaskState != "idle") { error = "task_active"; break; }
                     var kind = string.IsNullOrEmpty(cmd.taskKind) ? "touch" : cmd.taskKind;
-                    if (kind != "touch" && kind != "bubbles") { error = "bad_task"; break; }
+                    bool lab = Formosa.MR.Labs.LabCatalog.IsLab(kind);
+                    if (kind != "touch" && kind != "bubbles" && !lab) { error = "bad_task"; break; }
+                    var side = cmd.side == "left" ? "left" : "right";
+                    var variant = (cmd.mode ?? "").Length > 16 ? "" : cmd.mode ?? "";
+                    if (lab) scene.ConfigureLab(Mathf.Clamp(cmd.reps <= 0 ? 12 : cmd.reps, 1, 200), side, variant);
                     if (!scene.StartTask(kind, out error)) break;
-                    log?.Write("task.start", $"{{\"kind\":\"{kind}\"}}");
+                    log?.Write("task.start", lab ? $"{{\"kind\":\"{kind}\",\"reps\":{Mathf.Clamp(cmd.reps <= 0 ? 12 : cmd.reps, 1, 200)},\"side\":\"{side}\",\"mode\":{Quote(variant)}}}" : $"{{\"kind\":\"{kind}\"}}");
                     break;
                 case "task.pause":
                     if (scene.TaskState != "running") { error = "not_running"; break; }

@@ -98,3 +98,21 @@ then timestamped `calibration`, `task.start/pause/resume/stop` (touches, seconds
 - Streaming is JPEG over the LAN WebSocket (not WebRTC/H.264); fine for monitoring, not for recording quality.
 - Pick-and-place task scoring, voice prompts.
 - Off-LAN control through the formosa-research signaling worker.
+
+
+## Levels (task.start)
+
+`{"type":"task.start","taskKind":K,"reps":12,"side":"right","mode":""}` — K is one of:
+
+| taskKind | Level (plan) | Trains | mode |
+|---|---|---|---|
+| `physics` | Hand Physics Lab 推動與搬運 | open-hand push, grasp & carry rigid blocks into the green zone | `""` \| `stack` |
+| `mechanical` | Mechanical Lab 按鈕・旋鈕・拉桿 | fingertip press (12 mm travel), pinch + forearm rotation to a mark, pull a lever toward the body | `""` (in turn) \| `button` \| `knob` \| `lever` |
+| `assembly` | Assembly Lab 捏取與組裝 | pinch a peg, carry, release over the same-colour hole | `""` \| `any` |
+| `tabletop` | Tabletop Lab 桌面接觸與滑動 | fingertip contact taps (therapist targets if set) and sliding a puck along the table | `""` \| `tap` \| `slide` |
+| `bubbles` | Adaptive Bubble Lab | see docs/adaptive-bubble-lab.md | — |
+| `touch` | Tabletop touch targets with trunk monitoring | palm/fingertip touches | — |
+
+`reps` (1–200, default 12) ends the set; `side` places devices/zones toward the trained side. State carries
+`lab {kind,title,step,prompt,successes,misses,goal,seconds,surfaceShift}`. Strict trunk mode makes a compensated
+success count as a miss. Layout and feedback rules: docs/spatial-design-guidelines.md; look: docs/formosa-design-language.md.

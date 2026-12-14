@@ -31,7 +31,8 @@ namespace Formosa.MR.RemoteControl
         void ShowInstruction(string text, float seconds);
         void ClearInstruction();
 
-        bool StartTask(string kind, out string error);   // touch | bubbles
+        bool StartTask(string kind, out string error);   // touch | bubbles | physics | mechanical | assembly | tabletop
+        void ConfigureLab(int reps, string side, string mode);
         void PauseTask();
         void ResumeTask();
         void StopTask();
