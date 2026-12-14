@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Formosa.MR.Labs
 {
     /// <summary>
-    /// Therapist-set difficulty for the equipment sandbox. VR gives no force feedback, so resistance is
-    /// shown as a speed cap and a breakaway dead zone (pseudo-haptics): moving the hand faster than the
-    /// part can follow makes the grip slip. Defaults are the "medium" preset and the original geometry.
+    /// Therapist-set difficulty for the equipment sandbox. VR gives no force feedback: resistance is real joint
+    /// friction and damping against a hand of bounded strength, so the rendered hand is held back by the part
+    /// (pseudo-haptics). Defaults are the "medium" preset and the original geometry.
     /// Numbers: docs/equipment-difficulty-research.md.
     /// </summary>
     [Serializable]
@@ -14,7 +14,7 @@ namespace Formosa.MR.Labs
     {
         public string level = "medium";     // easy | medium | hard | custom (label only)
         public float resistance = .4f;      // 0..1 virtual resistance (crank, wheel, rotator, slider, carried bar)
-        public float slip = .05f;           // m the handle may lag the hand before the grip slips
+        public float slip = .12f;           // m the tracked hand may get from the held handle before it lets go
         public float reach = 0f;            // m the equipment sits further from the patient
         public float hold = .5f;            // s a bar, ring, end stop or button must stay put before it counts
         public int rungs = 5;               // climbing frame
@@ -32,7 +32,7 @@ namespace Formosa.MR.Labs
         {
             level = level is "easy" or "medium" or "hard" ? level : "custom",
             resistance = Mathf.Clamp01(resistance),
-            slip = Mathf.Clamp(slip, .02f, .10f),
+            slip = Mathf.Clamp(slip, .05f, .25f),
             reach = Mathf.Clamp(reach, -.05f, .20f),
             hold = Mathf.Clamp(hold, 0f, 3f),
             rungs = Mathf.Clamp(rungs, 3, 8),
@@ -49,20 +49,16 @@ namespace Formosa.MR.Labs
 
         public static EquipmentSettings Preset(string level) => level switch
         {
-            "easy" => new EquipmentSettings { level = "easy", resistance = .1f, slip = .07f, reach = 0f, hold = 0f,
+            "easy" => new EquipmentSettings { level = "easy", resistance = .1f, slip = .18f, reach = 0f, hold = 0f,
                 rungs = 4, rungSpacing = .08f, towerSpan = .16f, towerRise = 0f, ringHole = .06f, turnArc = 60f,
                 wheelRadius = .08f, boxStroke = .12f, pressDepth = .004f },
-            "hard" => new EquipmentSettings { level = "hard", resistance = .8f, slip = .035f, reach = .12f, hold = 1f,
+            "hard" => new EquipmentSettings { level = "hard", resistance = .8f, slip = .08f, reach = .12f, hold = 1f,
                 rungs = 7, rungSpacing = .045f, towerSpan = .34f, towerRise = .14f, ringHole = .032f, turnArc = 150f,
                 wheelRadius = .14f, boxStroke = .24f, pressDepth = .010f },
             _ => new EquipmentSettings(),
         };
 
-        /// <summary>Speed cap scale: 1 free, 0.2 at full resistance.</summary>
-        public float SpeedScale => Mathf.Lerp(1f, .2f, Mathf.Clamp01(resistance));
-        /// <summary>Hand lead (m at the handle) needed before a resting part starts to move.</summary>
-        public float DeadZone => Mathf.Lerp(.003f, .03f, Mathf.Clamp01(resistance));
-        /// <summary>Slip distance, always beyond the dead zone so a resting part can still be started.</summary>
-        public float SlipDistance => Mathf.Max(Mathf.Clamp(slip, .02f, .10f), DeadZone + .015f);
+        /// <summary>How far the tracked hand may get from the hand held on the part before it lets go.</summary>
+        public float SlipDistance => Mathf.Clamp(slip, .05f, .25f);
     }
 }

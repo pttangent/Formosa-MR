@@ -122,8 +122,7 @@ namespace Formosa.MR.Labs
                     var n=offset.sqrMagnitude>1e-8f ? offset.normalized : local.normalized;
                     float speed=Mathf.Abs(Vector3.Dot(velocity,n));
                     if (!probe.touching) Hit(point,Mathf.Max(.13f,speed),speed>.48f ? material : Sound.Touch);
-                    float rub=Vector3.ProjectOnPlane(velocity,n).magnitude;
-                    if (probe.touching && rub>.024f) SurfaceAudio.Instance.Motion(this,Sound.Fabric,point,rub);
+                    // No glove rubbing sound: only the tap when a hand first touches.
                 }
             }
             probe=new Probe{valid=true,touching=touching,local=local};

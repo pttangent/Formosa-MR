@@ -33,7 +33,7 @@ public class SurfaceMotionTests
     }
 
     [UnityTest]
-    public IEnumerator PhysicalDropAndSlidingGloveUseDifferentVoices()
+    public IEnumerator PhysicalDropSoundsButSlidingGloveIsSilent()
     {
         var root=new GameObject("Acoustics");
         try
@@ -63,7 +63,7 @@ public class SurfaceMotionTests
                     new Vector3(-.03f+(Time.time-start)*.3f,.054f,0)});
                 yield return null;
             }
-            Assert.IsTrue(Has("Fabric"));
+            Assert.IsFalse(Has("Fabric"),"no glove rubbing sound");
             hands.Lose(Side.Left);
             yield return new WaitForSeconds(.25f);
             Assert.IsFalse(Has("Fabric"));

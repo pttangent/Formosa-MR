@@ -23,10 +23,52 @@ namespace Formosa.MR.HandTracking
             OVRSkeleton.BoneId.Hand_Pinky1, OVRSkeleton.BoneId.Hand_Pinky2, OVRSkeleton.BoneId.Hand_Pinky3, OVRSkeleton.BoneId.Hand_PinkyTip,
         };
         readonly Transform[][] joints={new Transform[20],new Transform[20]};
-        FingerChain Chain(Transform[] bones,int i)
+        FingerChain Chain(Transform[] bones,int i,int side)
         {
             if(!bones[i] || !bones[i+1] || !bones[i+2] || !bones[i+3]) return default;
-            return new FingerChain(bones[i].position,bones[i+1].position,bones[i+2].position,bones[i+3].position);
+            return new FingerChain(Real(side,bones[i].position),Real(side,bones[i+1].position),Real(side,bones[i+2].position),Real(side,bones[i+3].position));
+        }
+
+        // ------------------------------------------------------------ rendered hand held by physics
+        // While a hand holds a part, its mesh is moved so the tracked grasp point lands on the physics hand:
+        // p -> to + turn * (p - from). Tracking data stays the real hand: bones are mapped back by the inverse.
+        readonly Vector3[] shiftFrom=new Vector3[2], shiftTo=new Vector3[2];
+        readonly Quaternion[] shiftTurn={Quaternion.identity,Quaternion.identity};
+        readonly float[] weight=new float[2];
+        readonly bool[] wantShift=new bool[2];
+        // What is applied to the mesh right now (blended).
+        readonly Vector3[] appliedFrom=new Vector3[2], appliedTo=new Vector3[2];
+        readonly Quaternion[] appliedTurn={Quaternion.identity,Quaternion.identity};
+
+        public void SetShift(Side side,Vector3 from,Vector3 to,Quaternion turn)
+        { int i=(int)side; wantShift[i]=true; shiftFrom[i]=from; shiftTo[i]=to; shiftTurn[i]=turn; }
+        public void ClearShift(Side side)=>wantShift[(int)side]=false;
+        public bool Shifted(Side side)=>weight[(int)side]>0;
+
+        Vector3 Real(int side,Vector3 p)=>weight[side]<=0 ? p :
+            appliedFrom[side]+Quaternion.Inverse(appliedTurn[side])*(p-appliedTo[side]);
+        Quaternion RealRotation(int side,Quaternion q)=>weight[side]<=0 ? q : Quaternion.Inverse(appliedTurn[side])*q;
+        Vector3 Shown(int side,Vector3 p)=>weight[side]<=0 ? p : appliedTo[side]+appliedTurn[side]*(p-appliedFrom[side]);
+
+        void ApplyShift(int i,OVRHand hand)
+        {
+            if(!hand) return;
+            // Snap on (the hand closes on the handle), ease off over 0.12 s on release.
+            weight[i]=wantShift[i] ? 1 : Mathf.MoveTowards(weight[i],0,Time.deltaTime/.12f);
+            var t=hand.transform;
+            if(weight[i]<=0)
+            {
+                t.localPosition=Vector3.zero; t.localRotation=Quaternion.identity;
+                return;
+            }
+            if(wantShift[i]){appliedFrom[i]=shiftFrom[i];appliedTo[i]=shiftTo[i];appliedTurn[i]=shiftTurn[i];}
+            var to=Vector3.Lerp(appliedFrom[i],appliedTo[i],weight[i]);
+            var turn=Quaternion.Slerp(Quaternion.identity,appliedTurn[i],weight[i]);
+            appliedTo[i]=to; appliedTurn[i]=turn;
+            var anchor=t.parent;
+            if(!anchor) return;
+            var pos=to+turn*(anchor.position-appliedFrom[i]);
+            t.SetPositionAndRotation(pos,turn*anchor.rotation);
         }
         readonly Transform[] tips = new Transform[4];
         MaterialPropertyBlock glove;
@@ -36,8 +78,16 @@ namespace Formosa.MR.HandTracking
         {
             if (leftHand && !leftRenderer) leftRenderer = leftHand.GetComponent<SkinnedMeshRenderer>();
             if (rightHand && !rightRenderer) rightRenderer = rightHand.GetComponent<SkinnedMeshRenderer>();
-            if (leftRenderer && TryGetHand(Side.Left,out var left)) Paint(leftRenderer,left,Side.Left);
-            if (rightRenderer && TryGetHand(Side.Right,out var right)) Paint(rightRenderer,right,Side.Right);
+            ApplyShift(0,leftHand); ApplyShift(1,rightHand);
+            if (leftRenderer && TryGetHand(Side.Left,out var left)) Paint(leftRenderer,ShownSample(left,0),Side.Left);
+            if (rightRenderer && TryGetHand(Side.Right,out var right)) Paint(rightRenderer,ShownSample(right,1),Side.Right);
+        }
+
+        HandSample ShownSample(HandSample s,int i)
+        {
+            if(weight[i]<=0) return s;
+            s.palm=Shown(i,s.palm); s.wrist=Shown(i,s.wrist); s.indexTip=Shown(i,s.indexTip);
+            return s;
         }
 
         public void Paint(Renderer renderer, HandSample sample, Side side)
@@ -78,8 +128,9 @@ namespace Formosa.MR.HandTracking
                     if(slot>=0) bones[slot]=bone.Transform;
                 }
             }
-            s.thumb=Chain(bones,0); s.index=Chain(bones,4); s.middle=Chain(bones,8);
-            s.ring=Chain(bones,12); s.little=Chain(bones,16);
+            int si=(int)side;
+            s.thumb=Chain(bones,0,si); s.index=Chain(bones,4,si); s.middle=Chain(bones,8,si);
+            s.ring=Chain(bones,12,si); s.little=Chain(bones,16,si);
             Transform palm = null, wrist = null, middle1 = null, thumb = null, index = null;
             Transform indexBase = null, littleBase = null;
             System.Array.Clear(tips,0,tips.Length);
@@ -111,23 +162,23 @@ namespace Formosa.MR.HandTracking
                     else if (id == OVRSkeleton.BoneId.Hand_PinkyTip) tips[3] = b.Transform;
                 }
             }
-            if (palm != null) { s.palm = palm.position; s.rotation = palm.rotation; }
-            else if (wrist != null && middle1 != null) { s.palm = (wrist.position + middle1.position) * 0.5f; s.rotation = wrist.rotation; }
+            if (palm != null) { s.palm = Real(si,palm.position); s.rotation = RealRotation(si,palm.rotation); }
+            else if (wrist != null && middle1 != null) { s.palm = Real(si,(wrist.position + middle1.position) * 0.5f); s.rotation = RealRotation(si,wrist.rotation); }
             else return false;
 
-            s.wrist = wrist ? wrist.position : s.palm;
+            s.wrist = wrist ? Real(si,wrist.position) : s.palm;
             if (wrist && indexBase && littleBase)
-                s.palmNormal = Rehabilitation.PalmMenuGesture.Normal(side,s.wrist,indexBase.position,littleBase.position);
+                s.palmNormal = Rehabilitation.PalmMenuGesture.Normal(side,s.wrist,Real(si,indexBase.position),Real(si,littleBase.position));
             float scale = Mathf.Max(0.5f, hand.HandScale);
             if (thumb != null && index != null)
             {
-                s.pinchPoint = (thumb.position + index.position) * 0.5f;
+                s.pinchPoint = Real(si,(thumb.position + index.position) * 0.5f);
                 s.pinch = Mathf.Max(hand.GetFingerPinchStrength(OVRHand.HandFinger.Index), HandMath.Pinch(Vector3.Distance(thumb.position, index.position), scale));
             }
             else s.pinchPoint = s.palm;
-            s.indexTip = index != null ? index.position : s.pinchPoint;
+            s.indexTip = index != null ? Real(si,index.position) : s.pinchPoint;
             float curl = 0; int n = 0;
-            foreach (var t in tips) if (t != null) { curl += HandMath.Curl(Vector3.Distance(t.position, s.palm), scale); n++; }
+            foreach (var t in tips) if (t != null) { curl += HandMath.Curl(Vector3.Distance(Real(si,t.position), s.palm), scale); n++; }
             s.grip = n > 0 ? curl / n : 0;
             return true;
         }

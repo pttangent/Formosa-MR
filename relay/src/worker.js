@@ -46,7 +46,11 @@ export class Room {
       const secret = url.searchParams.get("secret") || "";
       if (secret.length < 16) return new Response("bad secret", { status: 403 });
       const stored = await this.state.storage.get("secret");
-      if (stored && stored !== secret) return new Response("room taken", { status: 403 });
+      if (stored && stored !== secret) {
+        // Tell waiting therapist pages, so they can make a fresh room and QR instead of waiting forever.
+        for (const c of this.state.getWebSockets("c")) { try { c.send(JSON.stringify({ type: "relay", host: false, refused: true })); } catch {} }
+        return new Response("room taken", { status: 403 });
+      }
       if (!stored) await this.state.storage.put("secret", secret);
       await this.state.storage.setAlarm(Date.now() + WEEK);
       for (const old of this.state.getWebSockets("host")) { try { old.close(4000, "replaced"); } catch {} }

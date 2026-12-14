@@ -44,18 +44,19 @@ namespace Formosa.MR.RemoteControl
         public static string PageUrl(string baseUrl, string room, string code) => $"{baseUrl.TrimEnd('/')}/?r={room}&k={code}";
 
         /// <summary>
-        /// This headset's relay secret, kept across scans and restarts. A room belongs to the first headset that
-        /// joins it, so a rescan or restart must present the same secret or the relay answers "room taken".
+        /// Host secret for a room, derived from the pairing QR (room + code). A room belongs to the first host
+        /// that joins it, and every later join must present the same secret: deriving it from the QR lets a
+        /// rescan, a restart, a reinstall or a replacement headset rejoin, while a host without the QR cannot.
         /// </summary>
-        public static string DeviceSecret()
+        public static string RoomSecret(string room, string code)
         {
-            const string key = "formosa.relay.secret";
-            var s = UnityEngine.PlayerPrefs.GetString(key, "");
-            if (s.Length >= 24) return s;
-            s = NewToken(32);
-            UnityEngine.PlayerPrefs.SetString(key, s);
-            UnityEngine.PlayerPrefs.Save();
-            return s;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                var hash = sha.ComputeHash(Encoding.UTF8.GetBytes($"formosa-mr-relay/{room}/{code}"));
+                var sb = new StringBuilder(40);
+                for (int i = 0; i < 20; i++) sb.Append(hash[i].ToString("x2"));
+                return sb.ToString();
+            }
         }
 
         public static string NewToken(int length)

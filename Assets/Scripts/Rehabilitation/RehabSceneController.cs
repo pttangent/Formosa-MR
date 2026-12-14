@@ -160,6 +160,19 @@ namespace Formosa.MR.Rehabilitation
             return shift;
         }
 
+        // The rendered hands follow the physics hands while they hold equipment.
+        void LateUpdate()
+        {
+            if (handSourceBehaviour is not OvrHandSource ovr) return;
+            var physical = lab as PhysicalLab;
+            for (int i = 0; i < 2; i++)
+            {
+                if (physical != null && physical.State == "running" && physical.HandShift(i, out var from, out var to, out var turn))
+                    ovr.SetShift((Side)i, from, to, turn);
+                else ovr.ClearShift((Side)i);
+            }
+        }
+
         void FixedUpdate()
         {
             var equipment = lab as PhysicalLab;

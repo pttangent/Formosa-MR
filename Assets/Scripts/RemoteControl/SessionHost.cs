@@ -133,7 +133,7 @@ namespace Formosa.MR.RemoteControl
             relay?.Dispose(); relay = null;
             if (room != null)
             {
-                relay = new CloudRelay(baseUrl, room, CloudRelay.DeviceSecret());
+                relay = new CloudRelay(baseUrl, room, CloudRelay.RoomSecret(room, pairCode));
                 relay.Start();
                 ConnectMessage = "已掃到 QR，正在透過雲端連線治療師…";
                 Debug.Log($"[SessionHost] joining relay room {room} at {baseUrl}");

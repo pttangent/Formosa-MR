@@ -46,7 +46,7 @@ namespace Formosa.MR.Labs
                     foreach(var grip in grips) Sleeve(grip,X,.102f);
                     // A loose bar: nothing guides it onto a rung. It is lifted with a closed hand only.
                     var bar=Register(pivots[0],Mount.Loose,.34f);
-                    bar.station=1; bar.grasp=Grasp.Grip; bar.cap=1.5f;
+                    bar.station=1; bar.grasp=Grasp.Grip;
                     SoundingPart.Attach(pivots[0].gameObject,PrimitiveType.Cylinder,SurfaceAudio.Sound.Metal).contactOnly=true;
                     break;
                 }
@@ -79,7 +79,7 @@ namespace Formosa.MR.Labs
                             Capsule(segment,X*(.375f*d*Mathf.Cos(Mathf.PI/n)),Z,.125f*d,.25f*d+.75f*d*Mathf.Sin(Mathf.PI/n));
                         }
                         var body=Register(ring,Mount.Loose,.075f);
-                        body.station=i==1?2:1; body.grasp=Grasp.Any; body.cap=1.5f;
+                        body.station=i==1?2:1; body.grasp=Grasp.Any;
                         SoundingPart.Attach(ring.gameObject,PrimitiveType.Cylinder,SurfaceAudio.Sound.Polymer).contactOnly=true;
                     }
                     break;
@@ -95,14 +95,16 @@ namespace Formosa.MR.Labs
                         Block(pivots[i],Mm(0,0,36),Mm(17,30,101));
                         handles[i]=Sleeve(grips[i],X,.086f);
                     }
-                    Joint(shaft,Mount.Axle,.52f,X,0,0,8f).handles=handles;
+                    var crank=Joint(shaft,Mount.Axle,.52f,X,0,0);
+                    crank.handles=handles; crank.spinHandle=true;
                     break;
                 }
                 case "wheel":
                 {
                     var handle=Sleeve(grips[0],Y,.086f);
                     Block(pivots[0],new Vector3(0,0,ArmCentre),Mm(36,16,ArmLength));
-                    Joint(pivots[0],Mount.Axle,.32f,Y,0,0,6f).handles=new Collider[]{handle};
+                    var wheel=Joint(pivots[0],Mount.Axle,.32f,Y,0,0);
+                    wheel.handles=new Collider[]{handle}; wheel.spinHandle=true;
                     break;
                 }
                 case "turn":
@@ -113,7 +115,7 @@ namespace Formosa.MR.Labs
                     {
                         var handle=Sleeve(grips[i],Y,.098f);
                         for(int k=-1;k<=1;k+=2) Capsule(pivots[i],Mm(0,52*k,-28),Z,.0095f,.065f);
-                        Joint(pivots[i],Mount.Axle,.18f,Z,-limit,limit,4.2f).handles=new Collider[]{handle};
+                        Joint(pivots[i],Mount.Axle,.18f,Z,-limit,limit).handles=new Collider[]{handle};
                     }
                     break;
                 }
@@ -128,8 +130,8 @@ namespace Formosa.MR.Labs
                         for(int k=-1;k<=1;k+=2) Block(sled,Mm(k*53,65,0),Mm(17,68,32));
                         // Carriage centred on its rail; the joint origin is the rail centre.
                         sled.localPosition=Vector3.zero;
-                        var part=Joint(sled,Mount.Rail,.4f,Z,-half,half,.8f);
-                        part.handles=new Collider[]{handle};
+                        var part=Joint(sled,Mount.Rail,.4f,Z,-half,half);
+                        part.handles=new Collider[]{handle}; part.spinHandle=true;
                         part.station=0;
                     }
                     break;
@@ -147,7 +149,7 @@ namespace Formosa.MR.Labs
                             strip.localRotation=Quaternion.AngleAxis(j*30,Y);
                             Block(strip,Vector3.zero,Mm(79,10,21));
                         }
-                        Joint(carrier,Mount.Button,.045f,Y,-depth,0,0);
+                        Joint(carrier,Mount.Button,.045f,Y,-depth,0);
                         SoundingPart.Attach(carrier.gameObject,PrimitiveType.Cylinder,SurfaceAudio.Sound.Polymer).contactOnly=true;
                     }
                     break;

@@ -105,6 +105,7 @@ a{color:var(--accent)}
     <canvas id="qr" width="560" height="560" style="display:block;margin:12px auto;width:min(88vw,62vh,440px);height:auto;background:#fff;border-radius:8px;image-rendering:pixelated"></canvas>
     <p class="muted" style="text-align:center">配對碼 <b id="pairCode"></b>　<span id="pairWhere"></span></p>
     <p id="pairMsg" class="muted" style="text-align:center"></p>
+    <div class="row" style="justify-content:center"><button id="btnNewRoom">換新房間與 QR</button></div>
   </section>
 </div>
 
@@ -184,7 +185,7 @@ a{color:var(--accent)}
         <span id="gearLevel" class="muted"></span>
       </div>
       <div id="gearSliders"></div>
-      <p class="muted small">VR 沒有力回饋：阻力以「速度上限」和「起動門檻」呈現。手移動得比器材快就會脫手，記為一次失誤。器材不會吸附或自動對準，零件也不會被拉離器材。</p>
+      <p class="muted small">抓握時，畫面中的手由關節鎖在把手上，兩手握同一器材會互相牽制。阻力是轉軸與滑軌真實的摩擦和阻尼：拉得太快，畫面中的手會被拖住。手一張開就放開；真實的手離把手超過「脫手距離」也會放開，記為一次失誤。器材不會吸附或自動對準。</p>
     </div>
     <p id="labNow" class="labnow hidden"></p>
     <div class="stat">
@@ -388,9 +389,20 @@ let room = url.searchParams.get('r') || '';
 if (cloud && !/^[A-Za-z0-9]{10,32}$/.test(room)) room = token(14);
 code = url.searchParams.get('k') || '';
 if (!/^\d{6}$/.test(code)) code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
-const pairQuery = (cloud ? 'r=' + room + '&' : '') + 'k=' + code;
+let pairQuery = (cloud ? 'r=' + room + '&' : '') + 'k=' + code;
 history.replaceState(null, '', location.pathname + '?' + pairQuery);   // a reload keeps the same pairing
-const pairUrl = location.origin + location.pathname + '?' + pairQuery;
+let pairUrl = location.origin + location.pathname + '?' + pairQuery;
+// A room that another headset already holds cannot be joined: switch to a fresh room and QR.
+function newRoom(reason) {
+  room = token(14);
+  code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+  pairQuery = 'r=' + room + '&k=' + code;
+  history.replaceState(null, '', location.pathname + '?' + pairQuery);
+  pairUrl = location.origin + location.pathname + '?' + pairQuery;
+  showPair();
+  $('pairMsg').textContent = reason;
+  if (ws) ws.close();   // reconnects to the new room
+}
 let hostOnline = !cloud, everPaired = false;
 
 function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', 2600); }
@@ -411,6 +423,7 @@ function connect() {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.type === 'relay') {   // cloud relay: is the headset connected to the room?
       hostOnline = m.host;
+      if (m.refused && !everPaired) { newRoom('舊的 QR 已無法使用，已換成新的 QR，請在頭顯重新掃描。'); return; }
       if (!m.host) { pill('pLink', everPaired ? '頭顯離線（等待頭顯連回雲端）' : '等待頭顯掃描 QR', everPaired ? 'bad' : 'warn'); if (!everPaired) showPair(); return; }
       pill('pLink', '雲端連線', 'ok');
       send('pair', {code});
@@ -863,7 +876,7 @@ const LABS = new Set(Object.keys(MODES));
 // Presets mirror EquipmentSettings.Preset in the headset; sources in docs/equipment-difficulty-research.md.
 const GEAR = [
   ['resistance','虛擬阻力',0,1,0.05,'%',100,null],
-  ['slip','脫手距離',0.02,0.1,0.005,' cm',100,null],
+  ['slip','脫手距離',0.05,0.25,0.01,' cm',100,null],
   ['reach','離患者距離',-0.05,0.2,0.01,' cm',100,null],
   ['hold','停穩時間',0,3,0.25,' 秒',1,['ladder','tower','box','turn','stand']],
   ['rungs','層數',3,8,1,' 層',1,['ladder']],
@@ -878,9 +891,9 @@ const GEAR = [
   ['pressDepth','按壓深度',0.003,0.012,0.001,' mm',1000,['stand']],
 ];
 const GEAR_PRESETS = {
-  easy:  {resistance:0.1,slip:0.07,reach:0,hold:0,rungs:4,rungSpacing:0.08,firstRung:0.076,towerSpan:0.16,towerRise:0,ringHole:0.06,turnArc:60,wheelRadius:0.08,boxStroke:0.12,pressDepth:0.004},
-  medium:{resistance:0.4,slip:0.05,reach:0,hold:0.5,rungs:5,rungSpacing:0.065,firstRung:0.076,towerSpan:0.2,towerRise:0,ringHole:0.05,turnArc:90,wheelRadius:0.1,boxStroke:0.18,pressDepth:0.006},
-  hard:  {resistance:0.8,slip:0.035,reach:0.12,hold:1,rungs:7,rungSpacing:0.045,firstRung:0.076,towerSpan:0.34,towerRise:0.14,ringHole:0.032,turnArc:150,wheelRadius:0.14,boxStroke:0.24,pressDepth:0.01},
+  easy:  {resistance:0.1,slip:0.18,reach:0,hold:0,rungs:4,rungSpacing:0.08,firstRung:0.076,towerSpan:0.16,towerRise:0,ringHole:0.06,turnArc:60,wheelRadius:0.08,boxStroke:0.12,pressDepth:0.004},
+  medium:{resistance:0.4,slip:0.12,reach:0,hold:0.5,rungs:5,rungSpacing:0.065,firstRung:0.076,towerSpan:0.2,towerRise:0,ringHole:0.05,turnArc:90,wheelRadius:0.1,boxStroke:0.18,pressDepth:0.006},
+  hard:  {resistance:0.8,slip:0.08,reach:0.12,hold:1,rungs:7,rungSpacing:0.045,firstRung:0.076,towerSpan:0.34,towerRise:0.14,ringHole:0.032,turnArc:150,wheelRadius:0.14,boxStroke:0.24,pressDepth:0.01},
 };
 const LEVEL_NAME = {easy:'簡單',medium:'中等',hard:'困難',custom:'自訂'};
 let gearLevel = 'medium';
@@ -937,6 +950,12 @@ $('btnStart').onclick = () => {
   send('task.start', LABS.has(kind) ? {taskKind: kind, reps: +$('labReps').value || 12, side: $('labSide').value, mode: $('labMode').value, supportConfirmed: standing, ...(kind === 'equipment' ? {equipment: readGear()} : {})} : {taskKind: kind});
 };
 $('btnPause').onclick = () => send('task.pause');
+$('btnNewRoom').onclick = () => {
+  if (!cloud) { location.reload(); return; }
+  if (everPaired && !confirm('換新房間會中斷目前頭顯的連線，需要在頭顯重新掃描。確定？')) return;
+  everPaired = false;
+  newRoom('已換成新的 QR，請在頭顯選「連結治療師」重新掃描。');
+};
 $('btnResume').onclick = () => send('task.resume');
 $('btnStop').onclick = () => { if (confirm('結束這次訓練？')) send('task.stop'); };
 $('btnPhys').onclick = () => send('physics.update', {physics: readSliders()});

@@ -242,7 +242,7 @@ public class EquipmentTests
     {
         Start("tower",Free);
         Physics.SyncTransforms(); Step(10);
-        var bodies=table.GetComponentsInChildren<Rigidbody>();
+        var bodies=System.Array.FindAll(table.GetComponentsInChildren<Rigidbody>(),b=>!b.name.StartsWith("Physics hand"));
         Assert.AreEqual(3,bodies.Length);
         var ring=bodies[1];
         var origin=ring.position;
@@ -283,8 +283,9 @@ public class EquipmentTests
         Assert.Less(easy.resistance,hard.resistance);
         Assert.Greater(easy.ringHole,hard.ringHole);
         Assert.Greater(easy.rungSpacing,hard.rungSpacing);
-        Assert.Greater(hard.SlipDistance,hard.DeadZone);
+        Assert.Greater(easy.SlipDistance,hard.SlipDistance);
         var wild=new EquipmentSettings{resistance=9,rungs=40,ringHole=1,slip=0}.Clamped();
+        Assert.AreEqual(.05f,wild.slip,1e-5f);
         Assert.AreEqual(1,wild.resistance); Assert.AreEqual(8,wild.rungs); Assert.AreEqual(.07f,wild.ringHole,1e-5f);
         Run(()=>
         {
@@ -298,4 +299,40 @@ public class EquipmentTests
             return 0;
         });
     }
+
+    [Test]
+    public void TwoHandsOnTheCrankHoldEachOtherAndStayOnTheirHandles()=>Run(()=>
+    {
+        Start("bike",new EquipmentSettings{resistance=.4f,slip=.2f});
+        Physics.SyncTransforms(); Step(4);
+        var link=Links()[0];
+        var start=link.transform.rotation;
+        var a=lab.Handle(0); var b=lab.Handle(1);
+        hands.Set(Side.Left,Wrap(a,table.right,-table.up,table.rotation));
+        hands.Set(Side.Right,Wrap(b,table.right,-table.up,table.rotation));
+        Step();
+        Assert.IsTrue(lab.Holds(0) && lab.Holds(1));
+        // Cranks are 180 degrees apart: pushing both hands forward asks the shaft to turn both ways.
+        for(int j=1;j<=30;j++)
+        {
+            hands.Set(Side.Left,Wrap(a+table.forward*(j*.002f),table.right,-table.up,table.rotation));
+            hands.Set(Side.Right,Wrap(b+table.forward*(j*.002f),table.right,-table.up,table.rotation));
+            Step();
+            for(int i=0;i<2;i++)
+            {
+                Assert.IsTrue(lab.Holds(i),"hand "+i+" let go at step "+j);
+                Assert.IsTrue(lab.HandShift(i,out _,out var to,out _));
+                Assert.Less(Vector3.Distance(to,lab.GraspPoint(i)),1e-4f);
+                // The physics hand is held on its handle by the joint, whatever the tracked hand does.
+                Assert.Less(Vector3.ProjectOnPlane(lab.GraspPoint(i)-lab.Handle(i),table.right).magnitude,.03f,"hand "+i+" left the handle");
+            }
+        }
+        Assert.Less(Quaternion.Angle(start,link.transform.rotation),12,"opposing hands hold the shaft");
+        // One hand opens: it lets go at once; the other keeps its grip.
+        var open=Wrap(a,table.right,-table.up,table.rotation,.2f);
+        hands.Set(Side.Left,open); Step();
+        Assert.IsFalse(lab.Holds(0));
+        Assert.IsTrue(lab.Holds(1));
+        return 0;
+    });
 }

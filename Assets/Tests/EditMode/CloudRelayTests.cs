@@ -39,11 +39,12 @@ public class CloudRelayTests
         Assert.LessOrEqual(m.GetLength(0), 10 * 4 + 17);
     }
     [Test]
-    public void DeviceSecretSurvivesRescansSoTheRoomIsNotTaken()
+    public void RoomSecretComesFromTheQrSoAnyRescanRejoins()
     {
-        var a=Formosa.MR.RemoteControl.CloudRelay.DeviceSecret();
-        var b=Formosa.MR.RemoteControl.CloudRelay.DeviceSecret();
-        Assert.AreEqual(a,b);
-        Assert.GreaterOrEqual(a.Length,24);
+        var a=CloudRelay.RoomSecret("fwCVK4zzYk3qXV","123456");
+        Assert.AreEqual(a,CloudRelay.RoomSecret("fwCVK4zzYk3qXV","123456"));
+        Assert.AreNotEqual(a,CloudRelay.RoomSecret("fwCVK4zzYk3qXV","123457"));
+        Assert.AreNotEqual(a,CloudRelay.RoomSecret("fwCVK4zzYk3qXW","123456"));
+        Assert.AreEqual(40,a.Length);
     }
 }
