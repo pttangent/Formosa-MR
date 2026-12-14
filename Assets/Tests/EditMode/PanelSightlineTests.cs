@@ -383,4 +383,51 @@ public class PanelSightlineTests
         if (a.z*b.z>0) return false;
         return rect.rect.Contains(Vector3.Lerp(a,b,a.z/(a.z-b.z)));
     }
+    void Hold()=>typeof(StartMenu).GetMethod("Hold",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(menu,null);
+
+    [Test]
+    public void MenuIsWorldLockedAndIgnoresHeadMotion()
+    {
+        menu.Show("main");
+        eye.rotation=Quaternion.identity;
+        menu.SnapToHead();
+        Hold();
+        var pose=new Pose(menu.transform.position,menu.transform.rotation);
+        eye.position+=new Vector3(.3f,.05f,-.2f);
+        eye.rotation=Quaternion.Euler(10,70,0);
+        for(int i=0;i<5;i++) Hold();
+        Assert.AreEqual(0,Vector3.Distance(pose.position,menu.transform.position),1e-5f);
+        Assert.AreEqual(0,Quaternion.Angle(pose.rotation,menu.transform.rotation),1e-3f);
+    }
+
+    // The straight view from the eye to the viewfinder (centre and corners) never crosses the scanning panel.
+    [Test]
+    public void ScanningPanelStepsAsideFromTheViewfinder()
+    {
+        eye.rotation=Quaternion.Euler(8,0,0);
+        menu.Show("connect");
+        menu.host.BeginTherapistScan();
+        try
+        {
+            Assert.IsTrue(menu.host.Scanning);
+            menu.SnapToHead();
+            Hold();
+            var corners=new Vector3[4];
+            ((RectTransform)menu.connectPanel.transform).GetWorldCorners(corners);
+            var plane=new Plane(corners[0],corners[1],corners[2]);
+            var finder=eye.position+eye.forward*ScanFinder.Distance;
+            float h=ScanFinder.Size*.5f+.03f;
+            foreach(var off in new[]{Vector3.zero,new Vector3(h,h,0),new Vector3(-h,h,0),new Vector3(h,-h,0),new Vector3(-h,-h,0)})
+            {
+                var target=finder+eye.rotation*off;
+                var ray=new Ray(eye.position,target-eye.position);
+                if(!plane.Raycast(ray,out float d) || d>(target-eye.position).magnitude) continue;
+                var hit=menu.connectPanel.transform.InverseTransformPoint(ray.GetPoint(d));
+                var rect=((RectTransform)menu.connectPanel.transform).rect;
+                Assert.IsFalse(rect.Contains(new Vector2(hit.x,hit.y)),"panel blocks the viewfinder at "+off);
+            }
+            Assert.Greater(Vector3.Angle(eye.forward,menu.transform.position-eye.position),20,"panel left the centre of view");
+        }
+        finally { menu.host.CancelTherapistScan(); }
+    }
 }

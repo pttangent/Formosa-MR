@@ -36,6 +36,12 @@ namespace Formosa.MR.RemoteControl
         public string ConnectMessage { get; private set; } = "";
         bool lanOffer;
         string lastScanned = "";
+        readonly SystemQrTracker systemQr = new SystemQrTracker();
+        /// <summary>A QR code the system tracker sees right now, with its real pose (for the viewfinder).</summary>
+        public bool CodeInView { get; private set; }
+        public SystemQrTracker.Code ViewCode { get; private set; }
+        /// <summary>"" looking | "wrong" a QR that is not a pairing code | "ok" accepted.</summary>
+        public string CodeState { get; private set; } = "";
         RehabSession session;
         SessionFileLog fileLog;
         volatile string code = "";
@@ -90,15 +96,19 @@ namespace Formosa.MR.RemoteControl
         public void BeginTherapistScan()
         {
             CancelTherapistScan();
-            Scanning = true; lastScanned = "";
-            ConnectMessage = HeadsetQrScanner.Supported ? "請看向治療師手機／電腦上的 QR 碼" : "此裝置沒有頭顯相機（請在 Quest 上使用）";
+            Scanning = true; lastScanned = ""; CodeState = ""; CodeInView = false;
+            ConnectMessage = HeadsetQrScanner.Supported ? "把治療師畫面上的 QR 碼放進取景框" : "此裝置沒有頭顯相機（請在 Quest 上使用）";
+            // Meta system QR tracking first (payload + pose); the camera decoder runs as a fallback.
+            systemQr.Begin();
+            Debug.Log($"[SessionHost] scan: system QR tracking supported={systemQr.Supported}");
             HeadsetQrScanner.Start();
         }
 
         public void CancelTherapistScan()
         {
             if (Scanning) HeadsetQrScanner.Stop();
-            Scanning = false; lanOffer = false;
+            systemQr.End();
+            Scanning = false; lanOffer = false; CodeInView = false; CodeState = "";
             relay?.Dispose(); relay = null;
             ConnectMessage = "";
         }
@@ -132,6 +142,18 @@ namespace Formosa.MR.RemoteControl
         void PollScanner()
         {
             if (!Scanning) return;
+            CodeInView = systemQr.TryNearest(scene ? scene.head : null, out var seen);
+            if (CodeInView)
+            {
+                ViewCode = seen;
+                if (!string.IsNullOrEmpty(seen.payload) && seen.payload != lastScanned)
+                {
+                    lastScanned = seen.payload;
+                    Debug.Log("[SessionHost] system QR: " + (HeadsetQrScanner.TryParsePairing(seen.payload, out _, out _, out _) ? "pairing code" : "other code"));
+                    if (AcceptPairingQr(seen.payload)) { FinishScan(); return; }
+                    CodeState = "wrong";
+                }
+            }
             var st = HeadsetQrScanner.Status;
             if (st == "found")
             {
@@ -139,12 +161,20 @@ namespace Formosa.MR.RemoteControl
                 if (text != lastScanned)
                 {
                     lastScanned = text;
-                    if (AcceptPairingQr(text)) { Scanning = false; return; }
+                    if (AcceptPairingQr(text)) { FinishScan(); return; }
+                    CodeState = "wrong";
                 }
                 HeadsetQrScanner.Start();   // not ours: keep looking
             }
             else if (st == "permission") ConnectMessage = "請允許「頭顯相機」權限，才能掃描治療師的 QR 碼";
             else if (st == "no_camera" || st == "error") ConnectMessage = $"無法開啟頭顯相機（{HeadsetQrScanner.Error}）。需要 Quest 3／3S、Horizon OS v74 以上";
+        }
+
+        void FinishScan()
+        {
+            Scanning = false; CodeState = "ok";
+            HeadsetQrScanner.Stop();
+            systemQr.End();
         }
 
         void UpdateConnectMessage()
@@ -157,6 +187,7 @@ namespace Formosa.MR.RemoteControl
         void OnDestroy()
         {
             if (Scanning) HeadsetQrScanner.Stop();
+            systemQr.End();
             relay?.Dispose();
             if (scene != null && scene.View == "headset") HeadsetCapture.Stop();
             server?.Dispose();

@@ -14,6 +14,7 @@ import android.media.ImageReader;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
+import android.util.Log;
 import android.util.Size;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import com.google.zxing.BarcodeFormat;
@@ -37,6 +38,8 @@ public final class QrScanner {
     static volatile int status = 0;
     static volatile String result = "";
     static volatile String error = "";
+    static volatile int frames = 0, attempts = 0;
+    private static final String TAG = "FormosaQr";
 
     private static CameraDevice camera;
     private static CameraCaptureSession session;
@@ -55,6 +58,7 @@ public final class QrScanner {
     public static int status() { return status; }
     public static String result() { return result; }
     public static String error() { return error; }
+    public static int frames() { return frames; }
 
     /** Picks a passthrough camera: Meta tags them with com.meta.extra_metadata.camera_source == 0; falls back to any. */
     static String pickCamera(CameraManager cm) throws CameraAccessException {
@@ -65,6 +69,7 @@ public final class QrScanner {
             for (CameraCharacteristics.Key<?> k : c.getKeys()) {
                 if ("com.meta.extra_metadata.camera_source".equals(k.getName())) {
                     Object v = c.get(k);
+                    Log.i(TAG, "camera " + id + " source=" + v);
                     if (v instanceof Byte && (Byte) v == 0 || v instanceof Integer && (Integer) v == 0) return id;
                 }
             }
@@ -75,11 +80,11 @@ public final class QrScanner {
     public static synchronized void start(Activity activity) {
         if (status == 1) return;
         stop();
-        result = ""; error = ""; status = 1;
+        result = ""; error = ""; status = 1; frames = 0; attempts = 0;
         try {
             CameraManager cm = (CameraManager) activity.getSystemService(Context.CAMERA_SERVICE);
             String id = pickCamera(cm);
-            if (id == null) { status = 3; error = "no_camera"; return; }
+            if (id == null) { status = 3; error = "no_camera"; Log.w(TAG, "no camera"); return; }
             StreamConfigurationMap map = cm.getCameraCharacteristics(id).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             Size size = new Size(1280, 960);
             if (map != null) {
@@ -88,6 +93,7 @@ public final class QrScanner {
                     if (s.getWidth() <= 1280 && (best == null || s.getWidth() * s.getHeight() > best.getWidth() * best.getHeight())) best = s;
                 if (best != null) size = best;
             }
+            Log.i(TAG, "open camera " + id + " " + size);
             thread = new HandlerThread("FormosaQr"); thread.start();
             Handler h = new Handler(thread.getLooper());
             reader = ImageReader.newInstance(size.getWidth(), size.getHeight(), ImageFormat.YUV_420_888, 2);
@@ -108,23 +114,25 @@ public final class QrScanner {
                     } catch (Exception e) { fail(e); }
                 }
                 @Override public void onDisconnected(CameraDevice d) { d.close(); if (status == 1) { status = 4; error = "disconnected"; } }
-                @Override public void onError(CameraDevice d, int code) { d.close(); status = 4; error = "camera_error_" + code; }
+                @Override public void onError(CameraDevice d, int code) { d.close(); status = 4; error = "camera_error_" + code; Log.w(TAG, error); }
             }, h);
         } catch (SecurityException e) {
             status = 3; error = "permission";
         } catch (Exception e) { fail(e); }
     }
 
-    private static void fail(Exception e) { status = 4; error = String.valueOf(e.getMessage()); }
+    private static void fail(Exception e) { status = 4; error = String.valueOf(e.getMessage()); Log.e(TAG, "scanner failed", e); }
 
     private static void onImage(ImageReader r) {
         Image img = null;
         try {
             img = r.acquireLatestImage();
             if (img == null || status != 1) return;
+            frames++;
             long now = SystemClock.uptimeMillis();
             if (now - lastDecode < 150) return;
             lastDecode = now;
+            if (++attempts % 20 == 1) Log.i(TAG, "frames=" + frames + " attempts=" + attempts + " " + img.getWidth() + "x" + img.getHeight());
             Image.Plane y = img.getPlanes()[0];
             int w = img.getWidth(), h = img.getHeight(), stride = y.getRowStride();
             ByteBuffer buf = y.getBuffer();
@@ -139,8 +147,16 @@ public final class QrScanner {
                 try {
                     Result res = qr.decode(new BinaryBitmap(new HybridBinarizer(src.invert())), hints);
                     result = res.getText(); status = 2;
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) {
+                    // a small code far away: the central half, where the user frames it
+                    try {
+                        PlanarYUVLuminanceSource mid = new PlanarYUVLuminanceSource(data, stride, h, w / 4, h / 4, w / 2, h / 2, false);
+                        Result res = qr.decode(new BinaryBitmap(new HybridBinarizer(mid)), hints);
+                        result = res.getText(); status = 2;
+                    } catch (Exception none) { }
+                }
             } finally { qr.reset(); }
+            if (status == 2) Log.i(TAG, "decoded after " + attempts + " attempts");
         } catch (Exception e) {
             error = "frame: " + e.getMessage();
         } finally {

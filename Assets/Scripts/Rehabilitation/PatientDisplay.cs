@@ -31,7 +31,7 @@ namespace Formosa.MR.Rehabilitation
         float hideAt = -1;
         bool paired;
 
-        void Start() { SetPaired(false); ClearInstruction(); SnapToHead(); }
+        void Start() { SetPaired(false); ClearInstruction(); }
 
         string cloud = "";
         public void SetCloud(string status)
@@ -131,17 +131,25 @@ namespace Formosa.MR.Rehabilitation
                 return;
             }
             transform.localScale = Vector3.one * headScale;
-            var want = TargetPose();
-            // lazy follow: only re-centre when the head turned away
-            if (Vector3.Angle(Flat(head.forward), Flat(transform.position - head.position)) > 35f || (transform.position - want.position).magnitude > 0.6f)
-                SnapToHead();
-            transform.position = Vector3.Lerp(transform.position, TargetPoseSticky.position, Time.deltaTime * 2f);
-            transform.rotation = Quaternion.Slerp(transform.rotation, TargetPoseSticky.rotation, Time.deltaTime * 2f);
+            // World-locked: placed in front once each time the sign appears without a table, then left there.
+            bool shown = signCanvas && signCanvas.enabled;
+            if (shown && (!wasShown || !placedFree)) SnapToHead();
+            wasShown = shown;
         }
 
-        Pose TargetPoseSticky;
+        bool wasShown, placedFree;
 
-        void SnapToHead() { if (head) TargetPoseSticky = TargetPose(); }
+        void OnEnable() { if (OVRManager.display != null) OVRManager.display.RecenteredPose += SnapToHead; }
+        void OnDisable() { if (OVRManager.display != null) OVRManager.display.RecenteredPose -= SnapToHead; }
+
+        public void SnapToHead()
+        {
+            // An untracked head sits exactly at the origin: wait for a real pose before anchoring.
+            if (!head || Application.isPlaying && head.position == Vector3.zero && head.rotation == Quaternion.identity) return;
+            var pose = TargetPose();
+            transform.SetPositionAndRotation(pose.position, pose.rotation);
+            placedFree = true;
+        }
 
         Pose TargetPose()
         {

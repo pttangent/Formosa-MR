@@ -253,8 +253,25 @@ namespace Formosa.MR.Rehabilitation
 
         public string Mode { get; private set; } = "main";   // main | local | connect | hidden
         Pose anchor;
+        Vector3 anchorEye;
+        bool placed;
+        float placeAfter;
+        ScanFinder finder;
+        public ScanFinder Finder => finder;
+        /// <summary>World-locked: the menu stays where it was placed; it is only re-placed by a clap, a recenter, or when training ends.</summary>
+        public bool Placed => placed;
 
-        void Start() { Show("main"); SnapToHead(); }
+        void Start()
+        {
+            Show("main");
+            placeAfter = Time.unscaledTime + .3f;   // wait for a tracked head pose before anchoring
+            var go = new GameObject("ScanFinder");
+            finder = go.AddComponent<ScanFinder>();
+            finder.head = head; finder.host = host;
+            if (OVRManager.display != null) OVRManager.display.RecenteredPose += SnapToHead;
+        }
+
+
 
         public void Show(string mode)
         {
@@ -270,8 +287,6 @@ namespace Formosa.MR.Rehabilitation
             ControlsOpen = false;
             if (clap) clap.Clear();
             Present(false);
-
-            SnapToHead();
         }
 
         public void Present(bool training)
@@ -350,7 +365,13 @@ namespace Formosa.MR.Rehabilitation
             }
             wasTraining = training;
             previousTask = scene.TaskKind;
-            if (training && !ControlsOpen && clap && clap.Sample(scene.Hands,dt))
+            if (!training && Mode!="hidden" && clap && clap.Sample(scene.Hands,dt))
+            {
+                // Bring the world-locked menu back in front after walking away from it.
+                SnapToHead();
+                Fx.Clap(clap.Centre,head.position);
+            }
+            else if (training && !ControlsOpen && clap && clap.Sample(scene.Hands,dt))
             {
                 ControlsOpen = true;
                 if(Mode=="local") group=CurrentGroup();
@@ -392,7 +413,7 @@ namespace Formosa.MR.Rehabilitation
             bool visible = training ? ControlsOpen : Mode!="hidden";
             if (visible && !training)
             {
-                if (!Dock()) Follow();
+                if (!Dock()) Hold();
                 RefreshText();
             }
             var hands = scene ? scene.Hands : null;
@@ -485,16 +506,16 @@ namespace Formosa.MR.Rehabilitation
                 case "raise": scene.SetHeightOffset(scene.HeightOffsetMm+2); break;
                 case "lower": scene.SetHeightOffset(scene.HeightOffsetMm-2); break;
                 case "zero": scene.SetHeightOffset(0); break;
-                case "retry": editingHeight = false; scene.CancelCalibration(); recalibrating = true; group = ""; SnapToHead(); break;
+                case "retry": editingHeight = false; scene.CancelCalibration(); recalibrating = true; group = ""; break;
                 case "cal_auto": scene.StartCalibration("auto"); break;
                 case "cal_hands":
                     var p = head.position + Flat(head.forward)*.43f - Vector3.up*.19f;
                     guidePose = new Pose(p,Quaternion.LookRotation(p-head.position,Vector3.up));
                     scene.StartCalibration("both_hands");
                     break;
-                case "cal_ok": if (scene.ConfirmCalibration(out _)) { editingHeight = recalibrating = false; SnapToHead(); } break;
+                case "cal_ok": if (scene.ConfirmCalibration(out _)) { editingHeight = recalibrating = false; } break;
                 case "touch": scene.StartTask("touch", out _); break;
-                case "bubbles": case "task:bubbles": group="bubbleHands"; SnapToHead(); break;
+                case "bubbles": case "task:bubbles": group="bubbleHands"; break;
                 case "hand:left": case "hand:right": case "hand:both":
                     bubbleHand=action.Substring(5);
                     if(ControlsOpen && scene.TaskKind=="bubbles" && Mode=="local")
@@ -538,6 +559,8 @@ namespace Formosa.MR.Rehabilitation
 
         void OnDestroy()
         {
+            if (OVRManager.display != null) OVRManager.display.RecenteredPose -= SnapToHead;
+            if (finder) Destroy(finder.gameObject);
             foreach(var b in buttons)
                 if(b.miniature)
                     foreach(var filter in b.miniature.GetComponentsInChildren<MeshFilter>(true))
@@ -590,21 +613,41 @@ namespace Formosa.MR.Rehabilitation
             return true;
         }
 
-        void Follow()
+        // World-locked. The panel never moves with the head; while scanning it steps aside, still fixed in the
+        // room, so the space in front is clear for the therapist's QR code and the viewfinder.
+        void Hold()
         {
             if (!head) return;
-            var f = Flat(head.forward);
-            if (Vector3.Angle(f, Flat(transform.position - head.position)) > 40f) SnapToHead();
-            transform.position = Vector3.Lerp(transform.position, anchor.position, Time.deltaTime * 3f);
-            transform.rotation = Quaternion.Slerp(transform.rotation, anchor.rotation, Time.deltaTime * 3f);
+            if (!placed)
+            {
+                if (Time.unscaledTime < placeAfter) return;
+                SnapToHead();
+            }
+            var pose = anchor;
+            if (Mode == "connect" && host && host.Scanning)
+            {
+                pose = AsidePose();
+                transform.localScale = Vector3.one * .0008f;
+            }
+            transform.SetPositionAndRotation(pose.position, pose.rotation);
         }
 
-        void SnapToHead()
+        /// <summary>Left of and below the anchored spot, turned toward where the user stood.</summary>
+        public Pose AsidePose()
+        {
+            var right = anchor.rotation * Vector3.right;
+            var p = anchor.position - right * .30f + Vector3.down * .10f;
+            return new Pose(p, Quaternion.LookRotation(Flat(p - anchorEye)));
+        }
+
+        public void SnapToHead()
         {
             if (!head) return;
             var f = Flat(head.forward);
+            anchorEye = head.position;
             anchor = new Pose(head.position + f * distance + Vector3.down * 0.12f, Quaternion.LookRotation(f));
             transform.SetPositionAndRotation(anchor.position, anchor.rotation);
+            placed = true;
         }
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v.sqrMagnitude < 1e-6f ? Vector3.forward : v.normalized; }
