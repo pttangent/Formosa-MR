@@ -5,17 +5,14 @@ using UnityEngine.UI;
 namespace Formosa.MR.Rehabilitation
 {
     /// <summary>
-    /// World-space panels in front of the patient: the instruction line, and (until a therapist pairs) the pairing
-    /// panel with the QR code, URL and 6-digit code. The panel trails the head so it stays readable.
+    /// World-space panels in front of the patient: the instruction line and a connection status line.
+    /// (Pairing is done by the headset scanning the therapist page's QR — see StartMenu / SessionHost.)
     /// </summary>
     public sealed class PatientDisplay : MonoBehaviour
     {
         public Transform head;
         public Text instructionText;
         public GameObject instructionPanel;
-        public GameObject pairingPanel;
-        public RawImage qrImage;
-        public Text pairingText;
         public Text statusText;
         public float distance = 0.9f;
 
@@ -24,17 +21,6 @@ namespace Formosa.MR.Rehabilitation
         bool paired;
 
         void Start() { SetPaired(false); ClearInstruction(); SnapToHead(); }
-
-        public void ShowPairing(string url, string code, string cloudUrl = null)
-        {
-            // the QR prefers the cloud link (works from any network); the LAN address stays readable as a fallback
-            var qr = string.IsNullOrEmpty(cloudUrl) ? url : cloudUrl;
-            if (qrImage) qrImage.texture = QrTexture(QrEncoder.Encode(qr));
-            var spaced = $"{code.Substring(0, 3)} {code.Substring(3)}";
-            if (pairingText) pairingText.text = string.IsNullOrEmpty(cloudUrl)
-                ? $"治療師請用手機掃描 QR 取得控制權\n或開啟 {url.Split('?')[0]}\n配對碼  {spaced}"
-                : $"治療師請用手機掃描 QR 取得控制權（任何網路皆可）\n同一 Wi-Fi 也可開啟 {url.Split('?')[0]}\n配對碼  {spaced}";
-        }
 
         string cloud = "";
         public void SetCloud(string status)
@@ -47,14 +33,13 @@ namespace Formosa.MR.Rehabilitation
         void UpdateStatus()
         {
             if (!statusText) return;
-            var c = cloud == "online" ? "　雲端連線正常" : cloud == "connecting" ? "　雲端連線中…" : cloud == "error" ? "　雲端無法連線（僅限同一 Wi-Fi）" : "";
-            statusText.text = (paired ? "治療師已連線" : "等待治療師配對") + c;
+            var c = cloud == "online" ? "（雲端）" : cloud == "connecting" ? "（雲端連線中…）" : cloud == "error" ? "（雲端無法連線）" : "";
+            statusText.text = paired ? "治療師已連線" + c : "";
         }
 
         public void SetPaired(bool value)
         {
             paired = value;
-            if (pairingPanel) pairingPanel.SetActive(!value);
             UpdateStatus();
         }
 

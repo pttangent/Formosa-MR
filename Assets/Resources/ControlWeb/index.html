@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
+<meta name="formosa-mode" content="lan">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MR Control Web · Formosa</title>
@@ -81,11 +82,11 @@ a{color:var(--accent)}
 
 <div id="pair" class="hidden">
   <section>
-    <h2>配對頭顯</h2>
-    <p class="muted">用手機相機掃描頭顯中的 QR 即可取得控制權；或輸入頭顯顯示的 6 位數配對碼。</p>
-    <input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
-    <div class="row" style="margin-top:10px;justify-content:center"><button class="primary" id="btnPair">取得控制權</button></div>
-    <p id="pairMsg" class="muted"></p>
+    <h2>連結頭顯</h2>
+    <p>在頭顯中選「<b>連結治療師</b>」，再看向這個 QR 碼。</p>
+    <canvas id="qr" width="264" height="264" style="display:block;margin:12px auto;background:#fff;border-radius:8px;image-rendering:pixelated"></canvas>
+    <p class="muted" style="text-align:center">配對碼 <b id="pairCode"></b>　<span id="pairWhere"></span></p>
+    <p id="pairMsg" class="muted" style="text-align:center"></p>
   </section>
 </div>
 
@@ -335,12 +336,18 @@ const DEFAULT_PHYS = {gravityScale:1,mass:0.3,friction:0.6,bounciness:0.1,dampin
 let ws = null, role = 'unpaired', code = '', seq = 0, state = null, previewUrl = null, retry = 0;
 let subjectDirty = false, physDirty = false;
 const url = new URL(location.href);
-// cloud mode: the page is served by the relay (https) and reaches the headset through room ?r=…; LAN mode: served by the headset
-const room = url.searchParams.get('r') || '';
-const cloud = !!room;
-code = url.searchParams.get('k') || localStorage.getItem('formosa.mr.code') || '';
-if (url.searchParams.has('k')) history.replaceState(null, '', location.pathname + (cloud ? '?r=' + encodeURIComponent(room) : ''));
-let hostOnline = true;
+// The headset pairs by scanning the QR this page shows (?r=room&k=code). Cloud mode: page served by the relay; the
+// headset joins room r. LAN mode: page served by the headset itself; this connection offers code k until it is scanned.
+const cloud = (document.querySelector('meta[name=formosa-mode]') || {}).content === 'relay';
+function token(n) { const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', r = crypto.getRandomValues(new Uint8Array(n)); return [...r].map(x => a[x % 62]).join(''); }
+let room = url.searchParams.get('r') || '';
+if (cloud && !/^[A-Za-z0-9]{10,32}$/.test(room)) room = token(14);
+code = url.searchParams.get('k') || '';
+if (!/^\d{6}$/.test(code)) code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+const pairQuery = (cloud ? 'r=' + room + '&' : '') + 'k=' + code;
+history.replaceState(null, '', location.pathname + '?' + pairQuery);   // a reload keeps the same pairing
+const pairUrl = location.origin + location.pathname + '?' + pairQuery;
+let hostOnline = !cloud, everPaired = false;
 
 function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', 2600); }
 function send(type, extra = {}) {
@@ -353,16 +360,16 @@ function connect() {
   pill('pLink', '連線中…', 'warn');
   ws = new WebSocket(cloud ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${encodeURIComponent(room)}?role=controller` : `ws://${location.host}/ws`);
   ws.binaryType = 'blob';
-  ws.onopen = () => { retry = 0; pill('pLink', cloud ? '雲端連線' : '已連線', 'ok'); if (cloud) return; if (code) send('pair', {code}); else showPair(); };
+  ws.onopen = () => { retry = 0; pill('pLink', cloud ? '雲端連線' : '已連線', 'ok'); if (cloud) { if (!everPaired) showPair(); return; } send('offer', {code}); if (!everPaired) showPair(); };
   ws.onclose = () => { pill('pLink', '連線中斷', 'bad'); ws = null; setTimeout(connect, Math.min(5000, 500 * 2 ** retry++)); };
   ws.onmessage = e => {
     if (e.data instanceof Blob) { if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = URL.createObjectURL(e.data); const img = $('preview').querySelector('img') || document.createElement('img'); img.src = previewUrl; if (!img.parentNode) { $('preview').textContent = ''; $('preview').appendChild(img); } return; }
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.type === 'relay') {   // cloud relay: is the headset connected to the room?
       hostOnline = m.host;
-      if (!m.host) { pill('pLink', '頭顯離線（等待頭顯連上雲端）', 'bad'); return; }
+      if (!m.host) { pill('pLink', everPaired ? '頭顯離線（等待頭顯連回雲端）' : '等待頭顯掃描 QR', everPaired ? 'bad' : 'warn'); if (!everPaired) showPair(); return; }
       pill('pLink', '雲端連線', 'ok');
-      if (code) send('pair', {code}); else showPair();
+      send('pair', {code});
       return;
     }
     if (m.type === 'hello') onHello(m);
@@ -373,15 +380,79 @@ function connect() {
 
 function onHello(m) {
   role = m.role;
-  if (m.reason === 'bad_code') { localStorage.removeItem('formosa.mr.code'); code = ''; $('pairMsg').textContent = '配對碼錯誤，請再試一次。'; showPair(); return; }
-  if (m.reason === 'locked') { $('pairMsg').textContent = '錯誤次數過多，請 30 秒後再試。'; showPair(); return; }
+  if (m.reason === 'bad_code') { $('pairMsg').textContent = '頭顯目前連到別的治療師頁面，請在頭顯中重新選「連結治療師」掃這個 QR。'; if (!everPaired) showPair(); return; }
+  if (m.reason === 'locked') { $('pairMsg').textContent = '錯誤次數過多，請 30 秒後再試。'; if (!everPaired) showPair(); return; }
   if (m.reason === 'taken_over') toast('控制權已被另一台裝置取得', true);
-  if (role === 'controller') { localStorage.setItem('formosa.mr.code', code); toast('已取得控制權'); }
-  if (role === 'unpaired') { if (code && !m.reason) return; showPair(); return; }   // greeting before our pair answer
+  if (role === 'controller') { everPaired = true; $('pairMsg').textContent = ''; toast('已取得控制權'); }
+  if (role === 'unpaired') { if (!everPaired) showPair(); return; }
   $('pair').classList.add('hidden'); $('app').classList.remove('hidden');
   applyRole();
 }
-function showPair() { $('app').classList.add('hidden'); $('pair').classList.remove('hidden'); $('code').focus(); }
+function showPair() {
+  $('app').classList.add('hidden'); $('pair').classList.remove('hidden');
+  $('pairCode').textContent = code.slice(0, 3) + ' ' + code.slice(3);
+  $('pairWhere').textContent = cloud ? '（雲端，任何網路）' : '（同一 Wi-Fi）';
+  drawQr($('qr'), pairUrl);
+}
+
+// ---- QR encoder (byte mode, ECC M, versions 1-10) — same algorithm as Assets/Scripts/RemoteControl/QrEncoder.cs
+function qrEncode(text) {
+  const ECC = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const data = new TextEncoder().encode(text);
+  const raw = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = (v / 7 | 0) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const dcw = v => (raw(v) >> 3) - ECC[v] * BLK[v], cb = v => v <= 9 ? 8 : 16;
+  let ver = 1; while (ver <= 10 && 4 + cb(ver) + data.length * 8 > dcw(ver) * 8) ver++;
+  if (ver > 10) throw new Error('QR text too long');
+  const bits = [], app = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  app(4, 4); app(data.length, cb(ver)); data.forEach(b => app(b, 8));
+  const cap = dcw(ver) * 8; app(0, Math.min(4, cap - bits.length)); app(0, (8 - bits.length % 8) % 8);
+  for (let pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) app(pad, 8);
+  const cw = new Uint8Array(bits.length / 8); bits.forEach((b, i) => { if (b) cw[i >> 3] |= 0x80 >> (i & 7); });
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 0xFF; };
+  const deg = ECC[ver], div = new Uint8Array(deg); div[deg - 1] = 1;
+  for (let i = 0, root = 1; i < deg; i++) { for (let j = 0; j < deg; j++) { div[j] = mul(div[j], root); if (j + 1 < deg) div[j] ^= div[j + 1]; } root = mul(root, 2); }
+  const rem = d => { const r = new Uint8Array(deg); for (const b of d) { const f = b ^ r[0]; r.copyWithin(0, 1); r[deg - 1] = 0; for (let i = 0; i < deg; i++) r[i] ^= mul(div[i], f); } return r; };
+  const nb = BLK[ver], rc = raw(ver) >> 3, ns = nb - rc % nb, sl = (rc / nb) | 0, blocks = [];
+  for (let i = 0, k = 0; i < nb; i++) { const dl = sl - deg + (i < ns ? 0 : 1), d = cw.slice(k, k + dl); k += dl; const b = new Uint8Array(sl + 1); b.set(d); b.set(rem(d), sl + 1 - deg); blocks.push(b); }
+  const out = []; for (let i = 0; i < blocks[0].length; i++) for (let j = 0; j < nb; j++) if (i !== sl - deg || j >= ns) out.push(blocks[j][i]);
+  const n = ver * 4 + 17, M = [...Array(n)].map(() => new Array(n).fill(false)), F = [...Array(n)].map(() => new Array(n).fill(false));
+  const set = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+  for (let i = 0; i < n; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  const finder = (x, y) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)), xx = x + dx, yy = y + dy; if (xx >= 0 && xx < n && yy >= 0 && yy < n) set(xx, yy, d !== 2 && d !== 4); } };
+  finder(3, 3); finder(n - 4, 3); finder(3, n - 4);
+  if (ver > 1) { const na = (ver / 7 | 0) + 2, step = (((ver * 8 + na * 3 + 5) / (na * 4 - 4)) | 0) * 2, pos = [6]; for (let i = na - 1, p = n - 7; i >= 1; i--, p -= step) pos[i] = p;
+    for (let i = 0; i < na; i++) for (let j = 0; j < na; j++) if (!(i === 0 && j === 0 || i === 0 && j === na - 1 || i === na - 1 && j === 0))
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(pos[i] + dx, pos[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+  const bit = (x, i) => ((x >>> i) & 1) === 1;
+  const format = mask => { const d = mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = (d << 10 | r) ^ 0x5412;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(b, i)); set(8, 7, bit(b, 6)); set(8, 8, bit(b, 7)); set(7, 8, bit(b, 8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(b, i)); for (let i = 0; i < 8; i++) set(n - 1 - i, 8, bit(b, i)); for (let i = 8; i < 15; i++) set(8, n - 15 + i, bit(b, i)); set(8, n - 8, true); };
+  format(0);
+  if (ver >= 7) { let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = ver << 12 | r; for (let i = 0; i < 18; i++) { const a = n - 11 + i % 3, c = (i / 3) | 0; set(a, c, bit(b, i)); set(c, a, bit(b, i)); } }
+  let idx = 0;
+  for (let right = n - 1; right >= 1; right -= 2) { if (right === 6) right = 5;
+    for (let v = 0; v < n; v++) for (let j = 0; j < 2; j++) { const x = right - j, y = ((right + 1) & 2) === 0 ? n - 1 - v : v;
+      if (!F[y][x] && idx < out.length * 8) { M[y][x] = bit(out[idx >> 3], 7 - (idx & 7)); idx++; } } }
+  const mk = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x, y) => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => ((x / 3 | 0) + (y / 2 | 0)) % 2 === 0,
+    (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+  const applyMask = m => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!F[y][x] && mk[m](x, y)) M[y][x] = !M[y][x]; };
+  const penalty = () => { let s = 0;
+    for (let pass = 0; pass < 2; pass++) for (let a = 0; a < n; a++) { const G = k => pass === 0 ? M[a][k] : M[k][a]; let run = 1;
+      for (let b = 1; b < n; b++) { if (G(b) === G(b - 1)) run++; else { if (run >= 5) s += run - 2; run = 1; } } if (run >= 5) s += run - 2;
+      for (let b = 0; b + 10 < n; b++) { const P = k => G(b + k); const c1 = P(4) && !P(5) && P(6) && P(7) && P(8) && !P(9) && P(10), c2 = P(0) && !P(1) && P(2) && P(3) && P(4) && !P(5) && P(6);
+        if (c1 && !P(0) && !P(1) && !P(2) && !P(3)) s += 40; if (c2 && !P(7) && !P(8) && !P(9) && !P(10)) s += 40; } }
+    let dark = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (M[y][x]) dark++; if (x + 1 < n && y + 1 < n) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) s += 3; } }
+    return s + ((Math.abs(dark * 20 - n * n * 10) / (n * n)) | 0) * 10; };
+  let best = 1e9, mask = 0;
+  for (let m = 0; m < 8; m++) { applyMask(m); format(m); const p = penalty(); if (p < best) { best = p; mask = m; } applyMask(m); }
+  applyMask(mask); format(mask);
+  return M;
+}
+function drawQr(canvas, text) {
+  const M = qrEncode(text), n = M.length, quiet = 4, scale = Math.floor(canvas.width / (n + quiet * 2)), off = Math.floor((canvas.width - scale * n) / 2);
+  const g = canvas.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height); g.fillStyle = '#000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (M[y][x]) g.fillRect(off + x * scale, off + y * scale, scale, scale);
+}
 function applyRole() {
   pill('pRole', role === 'controller' ? '控制中' : '唯讀', role === 'controller' ? 'ok' : 'warn');
   $('viewerNote').classList.toggle('hidden', role === 'controller');
@@ -717,9 +788,7 @@ for (const t of PRESETS) { const b = document.createElement('button'); b.textCon
 
 // wiring
 ['sId','sAge','sSex','sHand','sSide','sNotes'].forEach(id => $(id).addEventListener('input', () => { subjectDirty = true; $('subjectSaved').textContent = '尚未儲存'; }));
-$('btnPair').onclick = () => { const c = $('code').value.replace(/\D/g, ''); if (c.length !== 6) { $('pairMsg').textContent = '請輸入 6 位數配對碼'; return; } code = c; if (ws && ws.readyState === 1) send('pair', {code}); };
-$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnPair').click(); });
-$('btnTake').onclick = () => { if (code) send('pair', {code}); else showPair(); };
+$('btnTake').onclick = () => send('pair', {code});
 $('btnSubject').onclick = () => {
   const subject = {subjectId: $('sId').value.trim(), age: parseInt($('sAge').value || '0', 10), sex: $('sSex').value, handedness: $('sHand').value, affectedSide: $('sSide').value, notes: $('sNotes').value.trim()};
   if (!subject.subjectId) return toast('請輸入受試者編號', true);

@@ -10,6 +10,8 @@
 //      host binary      -> controller <c> from [4-byte big-endian connId][JPEG bytes]
 //  - Nothing is stored except the room secret and a connection counter; rooms expire 7 days after the last host connect.
 import page from "../public/index.html";
+// same page as the headset serves, marked so it runs in cloud mode (makes a room and shows its QR)
+const cloudPage = page.replace('<meta name="formosa-mode" content="lan">', '<meta name="formosa-mode" content="relay">');
 
 const ROOM_RE = /^[A-Za-z0-9]{10,32}$/;
 
@@ -17,7 +19,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/" || url.pathname === "/index.html") {
-      return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+      return new Response(cloudPage, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     }
     const m = /^\/ws\/([^/]+)$/.exec(url.pathname);
     if (m) {

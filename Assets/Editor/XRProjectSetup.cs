@@ -55,11 +55,16 @@ public static class XRProjectSetup
         cfg.handTrackingSupport = OVRProjectConfig.HandTrackingSupport.ControllersAndHands;
         cfg.insightPassthroughSupport = OVRProjectConfig.FeatureSupport.Required;
         cfg.sceneSupport = OVRProjectConfig.FeatureSupport.Supported;      // MRUK tables + depth API (USE_SCENE)
+        // MR launch: show the real room (contextual passthrough) while loading instead of a black void
+        cfg.systemLoadingScreenBackground = OVRProjectConfig.SystemLoadingScreenBackground.ContextualPassthrough;
         cfg.anchorSupport = OVRProjectConfig.AnchorSupport.Enabled;
         OVRProjectConfig.CommitProjectConfig(cfg);
 
         // the headset hosts the control web server
         PlayerSettings.Android.forceInternetPermission = true;
+        // no Unity logo on a black screen before the MR scene
+        PlayerSettings.SplashScreen.show = false;
+        PlayerSettings.SplashScreen.showUnityLogo = false;
         AssetDatabase.SaveAssets();
 
         var enabled = settings.GetFeatures().Where(f => f.enabled).Select(f => f.GetType().GetCustomAttribute<OpenXRFeatureAttribute>()?.UiName ?? f.GetType().Name);

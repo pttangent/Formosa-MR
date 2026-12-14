@@ -8,7 +8,7 @@ using UnityEngine;
 
 public class RehabSessionTests
 {
-    class FakeScene : IRehabScene
+    internal class FakeScene : IRehabScene
     {
         public bool IsCalibrated { get; set; }
         public string TaskState { get; set; } = "idle";

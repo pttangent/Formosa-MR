@@ -61,6 +61,7 @@ namespace Formosa.MR.HandTracking
                 s.pinch = Mathf.Max(hand.GetFingerPinchStrength(OVRHand.HandFinger.Index), HandMath.Pinch(Vector3.Distance(thumb.position, index.position), scale));
             }
             else s.pinchPoint = s.palm;
+            s.indexTip = index != null ? index.position : s.pinchPoint;
             float curl = 0; int n = 0;
             foreach (var t in tips) if (t != null) { curl += HandMath.Curl(Vector3.Distance(t.position, s.palm), scale); n++; }
             s.grip = n > 0 ? curl / n : 0;

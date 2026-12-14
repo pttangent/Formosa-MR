@@ -10,6 +10,7 @@ namespace Formosa.MR.HandTracking
         public Vector3 palm;            // palm centre (world)
         public Quaternion rotation;     // palm orientation (world)
         public Vector3 pinchPoint;      // midpoint of thumb tip and index tip (world)
+        public Vector3 indexTip;        // index fingertip (world) — pokes menu buttons
         public float pinch;             // 0 open .. 1 thumb and index touching
         public float grip;              // 0 open hand .. 1 fist (mean finger curl)
     }

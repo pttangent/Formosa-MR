@@ -9,23 +9,32 @@ Two roles, no "client" naming:
 
 ## Pairing (same idea as the Collector「教學機」link)
 
-1. The scene starts a LAN server on port **8787** and shows a QR + 6-digit code in front of the patient:
-   `http://<quest-wifi-ip>:8787/?k=<code>`.
-2. The therapist scans the QR with the phone camera → the browser opens the page with the code →
-   the page sends `pair` → it becomes the **controller**. Typing the 6 digits at `http://<ip>:8787` does the same.
-3. One controller at a time. Pairing from another device takes control; the old one drops to read-only viewer.
-4. 5 wrong codes lock pairing for 30 s. Unpaired connections receive no state or subject data.
-5. The page remembers the code and reconnects by itself. If the controller disconnects mid-task, the task pauses.
+The headset opens on a start menu (fingertip buttons, `StartMenu`):
+
+- **直接開始** — standalone: in-headset buttons for table calibration and the touch / bubble tasks. No therapist,
+  no network; for debugging and self-practice.
+- **連結治療師** — the Quest 3 passthrough camera (`HeadsetQrScanner` → Java `QrScanner` + ZXing; needs
+  `horizonos.permission.HEADSET_CAMERA`, Horizon OS v74+) scans the QR shown on the therapist's page:
+  1. The therapist opens the page — `https://mrrelay.aifree.win` from anywhere, or `http://<quest-ip>:8787` on the
+     same Wi-Fi (the IP is logged at start). The page makes a 6-digit code (and, on the relay, a random room) and
+     shows them as a QR: `…/?r=<room>&k=<code>` (relay) or `…/?k=<code>` (LAN).
+  2. Relay QR: the headset joins room `r` as host with its own secret and takes `k` as its pairing code; the page
+     then sends `pair` with `k`. LAN QR: the page has already sent `offer` with `k` (not a pairing attempt — nothing
+     is counted); when the headset scans `k` that connection becomes the controller.
+- One controller at a time. Pairing from another device takes control; the old one drops to read-only viewer.
+- 5 wrong `pair` codes lock pairing for 30 s. Unpaired connections receive no state or subject data.
+- The page keeps `r`/`k` in its address, so a reload reconnects. If the controller disconnects mid-task, the task
+  pauses and the headset shows its start menu again.
 
 On the same Wi-Fi no internet is needed. From anywhere else the **cloud relay** is used (next section).
 
 ## Cloud relay (outside the headset's Wi-Fi)
 
 `relay/` is a Cloudflare Worker with one Durable Object per room, deployed with `scripts/relay-deploy.sh` to
-`https://formosa-mr-relay.formosa-signaling-cloudflare.workers.dev` (`RelayConfig.BaseUrl`).
+`https://mrrelay.aifree.win` (custom domain; also `formosa-mr-relay.formosa-signaling-cloudflare.workers.dev`).
 
-- At start the headset makes a random room id + secret and dials out to `wss://…/ws/<room>?role=host&secret=…`.
-  The QR then encodes `https://…/?r=<room>&k=<code>`; the LAN address is still printed under it.
+- The page served by the relay is the headset's page with `formosa-mode` set to `relay`; it picks the room.
+- After scanning, the headset dials out to `wss://…/ws/<room>?role=host&secret=…` (first host claims the room).
 - The relay serves the same MR Control Web page and only forwards frames; the 6-digit pairing, the single-controller
   rule and every command check still run on the headset. Relayed connections get ids ≥ 2^20 (`CloudRelay.IdBase`).
 - Frames: therapist → headset `{"c":id,"t":"open|msg|close","d":"…"}`; headset → therapist `{"c":id,"d":"…"}` or

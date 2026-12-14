@@ -42,6 +42,19 @@ namespace Formosa.MR.RemoteControl
 
         public void RegenerateCode() { PairCode = NewCode(); }
 
+        /// <summary>The headset scanned the therapist page's QR: from now on that page's code is the pairing code.</summary>
+        public void SetPairCode(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return;
+            PairCode = code; failed = 0; lockedUntil = 0;
+            // a page that is already open and showing this code (LAN) gets control straight away
+            foreach (var kv in new List<KeyValuePair<int, string>>(offers))
+                if (kv.Value == code && roles.ContainsKey(kv.Key)) { Grant(kv.Key); break; }
+        }
+
+        // therapist pages waiting for the headset to scan their QR: connection → the code their QR carries
+        readonly Dictionary<int, string> offers = new Dictionary<int, string>();
+
         public string RoleOf(int id) => roles.TryGetValue(id, out var r) ? r : "unpaired";
 
         public void OnOpened(int id)
@@ -54,6 +67,7 @@ namespace Formosa.MR.RemoteControl
         {
             roles.Remove(id);
             lastPing.Remove(id);
+            offers.Remove(id);
             if (id != Controller) return;
             Controller = -1;
             scene.SetControllerConnected(false);
@@ -72,6 +86,15 @@ namespace Formosa.MR.RemoteControl
             if (cmd == null || string.IsNullOrEmpty(cmd.type)) { Ack(id, cmd, "", false, "bad_json"); return; }
 
             if (cmd.type == "pair") { Pair(id, cmd); return; }
+            if (cmd.type == "offer")
+            {
+                // not a pairing attempt (nothing is checked or counted): remember the code until the headset scans it
+                var c = (cmd.code ?? "").Trim();
+                if (c.Length == 6) offers[id] = c; else offers.Remove(id);
+                if (c.Length == 6 && c == PairCode && Controller < 0) Grant(id);
+                else Ack(id, cmd, "offer", c.Length == 6, c.Length == 6 ? "" : "bad_code");
+                return;
+            }
             if (cmd.type == "ping") { lastPing[id] = cmd.t; return; }
             if (id != Controller) { Ack(id, cmd, cmd.type, false, RoleOf(id) == "viewer" ? "not_controller" : "not_paired"); return; }
 
@@ -215,6 +238,12 @@ namespace Formosa.MR.RemoteControl
                 return;
             }
             failed = 0;
+            Grant(id);
+        }
+
+        void Grant(int id)
+        {
+            offers.Remove(id);
             if (Controller >= 0 && Controller != id && roles.ContainsKey(Controller))
             {
                 roles[Controller] = "viewer";

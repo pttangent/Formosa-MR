@@ -9,7 +9,7 @@ namespace Formosa.MR.InputSimulation
         readonly HandSample?[] hands = new HandSample?[2];
 
         public void Set(Side side, Vector3 palm, float pinch = 0, float grip = 0) =>
-            hands[(int)side] = new HandSample { palm = palm, rotation = Quaternion.identity, pinchPoint = palm + new Vector3(0, 0, 0.05f), pinch = pinch, grip = grip };
+            hands[(int)side] = new HandSample { palm = palm, rotation = Quaternion.identity, pinchPoint = palm + new Vector3(0, 0, 0.05f), indexTip = palm + new Vector3(0, 0, 0.08f), pinch = pinch, grip = grip };
 
         public void Set(Side side, HandSample sample) => hands[(int)side] = sample;
         public void Lose(Side side) => hands[(int)side] = null;

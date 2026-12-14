@@ -11,8 +11,9 @@ using UnityEngine.Rendering;
 namespace Formosa.MR.RemoteControl
 {
     /// <summary>
-    /// Hosts the therapist session on the headset: starts the LAN server, serves the MR Control Web page,
-    /// shows the pairing QR (http://&lt;quest-ip&gt;:8787/?k=CODE) and pushes state / preview frames to paired phones.
+    /// Hosts the therapist session on the headset: runs the LAN server (serves the MR Control Web page) and, after the
+    /// headset scans the QR shown on the therapist's page, joins that page's cloud-relay room (or, for a page served
+    /// by this headset, hands control to it). Pushes state / preview frames to the paired therapist.
     /// </summary>
     public sealed class SessionHost : MonoBehaviour
     {
@@ -23,14 +24,18 @@ namespace Formosa.MR.RemoteControl
         public Camera previewCamera;            // renders the virtual layer only (passthrough is composited by the OS)
         public float stateInterval = 0.2f;
         public float previewInterval = 0.2f;
-        [Tooltip("Cloud relay base URL; empty = RelayConfig.BaseUrl. Set useRelay false for LAN-only sites.")]
-        public string relayBaseUrl = "";
+        [Tooltip("Accept QR codes for cloud-relay rooms (pages opened at RelayConfig.BaseUrl). Off = LAN pages only.")]
         public bool useRelay = true;
 
         ControlServer server;
         CloudRelay relay;
-        public string CloudUrl { get; private set; }
         public string RelayStatus => relay?.Status ?? "off";
+        public bool Scanning { get; private set; }
+        /// <summary>Waiting for, or connecting to, a therapist (the start menu shows ConnectMessage meanwhile).</summary>
+        public bool Connecting => Scanning || relay != null || lanOffer;
+        public string ConnectMessage { get; private set; } = "";
+        bool lanOffer;
+        string lastScanned = "";
         RehabSession session;
         SessionFileLog fileLog;
         volatile string code = "";
@@ -52,16 +57,7 @@ namespace Formosa.MR.RemoteControl
             try { server.Start(port); }
             catch (Exception e) { Debug.LogError($"[SessionHost] cannot listen on {port}: {e.Message}"); server.Start(0); }
             Url = $"http://{LocalIp()}:{server.Port}/?k={code}";
-            Debug.Log($"[SessionHost] MR Control Web at {Url}");
-            if (useRelay)
-            {
-                var b = string.IsNullOrEmpty(relayBaseUrl) ? RelayConfig.BaseUrl : relayBaseUrl;
-                relay = new CloudRelay(b, CloudRelay.NewToken(14), CloudRelay.NewToken(24));
-                relay.Start();
-                CloudUrl = CloudRelay.PageUrl(b, relay.Room, code);
-                Debug.Log($"[SessionHost] MR Control Web (cloud) at {CloudUrl}");
-            }
-            if (display) display.ShowPairing(Url, code, CloudUrl);
+            Debug.Log($"[SessionHost] MR Control Web (same Wi-Fi) at http://{LocalIp()}:{server.Port}/");
             scene.QTableDirectory = Path.Combine(Application.persistentDataPath, "qtables");
             scene.LayoutDirectory = Path.Combine(Application.persistentDataPath, "layouts");
             if (scene.bubbles)
@@ -86,8 +82,81 @@ namespace Formosa.MR.RemoteControl
             }
         }
 
+        // ------------------------------------------------------------ connecting to a therapist
+        /// <summary>Standalone use from the in-headset menu: no therapist (drops any link being set up).</summary>
+        public void StartLocal() => CancelTherapistScan();
+
+        /// <summary>Turns on the passthrough camera and waits for the pairing QR on the therapist's page.</summary>
+        public void BeginTherapistScan()
+        {
+            CancelTherapistScan();
+            Scanning = true; lastScanned = "";
+            ConnectMessage = HeadsetQrScanner.Supported ? "請看向治療師手機／電腦上的 QR 碼" : "此裝置沒有頭顯相機（請在 Quest 上使用）";
+            HeadsetQrScanner.Start();
+        }
+
+        public void CancelTherapistScan()
+        {
+            if (Scanning) HeadsetQrScanner.Stop();
+            Scanning = false; lanOffer = false;
+            relay?.Dispose(); relay = null;
+            ConnectMessage = "";
+        }
+
+        /// <summary>Acts on scanned QR text (also the entry point for tests and adb debugging).</summary>
+        public bool AcceptPairingQr(string text)
+        {
+            if (!HeadsetQrScanner.TryParsePairing(text, out var baseUrl, out var room, out var pairCode))
+            {
+                ConnectMessage = "這不是 MR Control Web 的配對 QR，請掃治療師網頁上的 QR";
+                return false;
+            }
+            if (room != null && !useRelay) { ConnectMessage = "此頭顯已關閉雲端連線，請在同一 Wi-Fi 開啟頭顯網址"; return false; }
+            relay?.Dispose(); relay = null;
+            session.SetPairCode(code = pairCode);
+            if (room != null)
+            {
+                relay = new CloudRelay(baseUrl, room, CloudRelay.NewToken(24));
+                relay.Start();
+                ConnectMessage = "已掃到 QR，正在透過雲端連線治療師…";
+                Debug.Log($"[SessionHost] joining relay room {room} at {baseUrl}");
+            }
+            else
+            {
+                lanOffer = true;
+                ConnectMessage = "已掃到 QR，等待治療師網頁（同一 Wi-Fi）…";
+            }
+            return true;
+        }
+
+        void PollScanner()
+        {
+            if (!Scanning) return;
+            var st = HeadsetQrScanner.Status;
+            if (st == "found")
+            {
+                var text = HeadsetQrScanner.Result;
+                if (text != lastScanned)
+                {
+                    lastScanned = text;
+                    if (AcceptPairingQr(text)) { Scanning = false; return; }
+                }
+                HeadsetQrScanner.Start();   // not ours: keep looking
+            }
+            else if (st == "permission") ConnectMessage = "請允許「頭顯相機」權限，才能掃描治療師的 QR 碼";
+            else if (st == "no_camera" || st == "error") ConnectMessage = $"無法開啟頭顯相機（{HeadsetQrScanner.Error}）。需要 Quest 3／3S、Horizon OS v74 以上";
+        }
+
+        void UpdateConnectMessage()
+        {
+            if (relay == null || session.Controller >= 0) return;
+            ConnectMessage = relay.Status == "online" ? "已連上雲端，等待治療師網頁…"
+                : relay.Status == "error" ? $"雲端無法連線（{relay.LastError}），請確認頭顯可以上網" : "正在透過雲端連線治療師…";
+        }
+
         void OnDestroy()
         {
+            if (Scanning) HeadsetQrScanner.Stop();
             relay?.Dispose();
             if (scene != null && scene.View == "headset") HeadsetCapture.Stop();
             server?.Dispose();
@@ -114,6 +183,8 @@ namespace Formosa.MR.RemoteControl
         {
             Drain(server.Inbox);
             if (relay != null) Drain(relay.Inbox);
+            PollScanner();
+            UpdateConnectMessage();
             if (display) display.SetCloud(relay == null ? "" : relay.Status);
             if (Time.unscaledTime >= nextState)
             {

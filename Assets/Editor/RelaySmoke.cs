@@ -7,7 +7,7 @@ using UnityEngine;
 
 // Diagnostic, not part of the build: runs the real session + scene logic headless against the deployed cloud relay
 // so the MR Control Web can be driven end to end without a headset.
-//   scripts/scene.sh RelaySmoke.Run   → URL + code in Logs/ci/relay-smoke.txt, serves for RELAY_SMOKE_SECONDS (default 180)
+//   RELAY_SMOKE_QR='<page QR url>' scripts/scene.sh RelaySmoke.Run   (acts as the headset after scanning; RELAY_SMOKE_SECONDS, default 180)
 public static class RelaySmoke
 {
     public static void Run()
@@ -22,11 +22,14 @@ public static class RelaySmoke
         ctrl.LayoutDirectory = Path.Combine("Logs", "relay-smoke-layouts");
         ctrl.Init();
 
-        var relay = new CloudRelay(RelayConfig.BaseUrl, CloudRelay.NewToken(14), CloudRelay.NewToken(24));
-        var session = new RehabSession(ctrl, null, (id, json) => relay.SendText(id, json));
+        // RELAY_SMOKE_QR = the URL in the QR on the therapist page (what the headset camera would read)
+        var qr = System.Environment.GetEnvironmentVariable("RELAY_SMOKE_QR") ?? "";
+        if (!HeadsetQrScanner.TryParsePairing(qr, out var baseUrl, out var room, out var code) || room == null) { Debug.LogError("[RelaySmoke] bad RELAY_SMOKE_QR"); return; }
+        var relay = new CloudRelay(baseUrl, room, CloudRelay.NewToken(24));
+        var session = new RehabSession(ctrl, null, (id, json) => relay.SendText(id, json), code);
         session.Clock = () => (float)System.DateTime.Now.TimeOfDay.TotalSeconds;
         relay.Start();
-        var url = CloudRelay.PageUrl(RelayConfig.BaseUrl, relay.Room, session.PairCode);
+        var url = CloudRelay.PageUrl(baseUrl, relay.Room, session.PairCode);
         Directory.CreateDirectory("Logs/ci");
         File.WriteAllText("Logs/ci/relay-smoke.txt", url + "\n" + session.PairCode + "\n");
         Debug.Log("[RelaySmoke] " + url);

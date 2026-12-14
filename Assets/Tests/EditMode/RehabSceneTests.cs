@@ -184,7 +184,9 @@ public class MRRehabilitationSceneTests
         Assert.IsNotNull(Object.FindFirstObjectByType<OVRPassthroughLayer>());
         var src = (OvrHandSource)ctrl.handSourceBehaviour;
         Assert.IsNotNull(src.leftSkeleton); Assert.IsNotNull(src.rightSkeleton);
-        Assert.IsNotNull(ctrl.display.qrImage); Assert.IsNotNull(ctrl.display.pairingPanel);
+        var menu = Object.FindFirstObjectByType<StartMenu>();
+        Assert.IsNotNull(menu, "start menu (直接開始 / 連結治療師)"); Assert.AreSame(host, menu.host); Assert.AreSame(ctrl, menu.scene);
+        CollectionAssert.IsSubsetOf(new[] { "local", "connect", "cancel", "touch", "bubbles", "cal_ok" }, menu.buttons.ConvertAll(b => b.action));
         Assert.IsNotNull(ctrl.detector, "auto table detection wired");
         Assert.IsNotNull(ctrl.bubbles, "Adaptive Bubble Lab wired");
         Assert.IsNotNull(ctrl.bubbles.bubbleMaterial);
